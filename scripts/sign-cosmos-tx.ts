@@ -5,22 +5,26 @@ import {
 } from "@cosmjs/stargate";
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
-import { createBbnRegistry } from "./createBbnRegistry";
+import { createBbnRegistry } from "./create-bbn-registry";
+import { cosmosMnemonic } from "./private-keys";
+import ora from "ora";
 
 /**
  * Config
  */
-const mnemonic =
-  "fit sudden friend box join panic soul limit lawn torch movie poet";
+const mnemonic = cosmosMnemonic;
 const chainId = "bbn-test-5";
 
 const message =
-  "CipiYm4xYWhoNzNucGY1YWV2dzB0Z251dHcyc2FjMmdkbDBrZ2p3NzAyZ20SRQgCEkEgYuhDJezbno4IQrhKaZoBchq/cqC5mtLhUsIV7o9ZZAw/NxcVl3O8mOvNXSjjvxbIeBEc7dFBgziJNJJeu2TMyhogniHAI31VAGNWyeyQ+TevLEtdxpPlykwtSg3+dlAv1tMiIGK99H3NV2E8N+428Kr6RoIG5K/6LZ1k9VeGvlT+GYBAKJBOMNCGAzqUBAIAAAAAAQPShP0GEm/lm+TNvsaUowTWYX6FVb1YHs6dhAW+MugJPQEAAAAA/////4EbcscLN4zpVL7gPwDNLpVLJuDWZs4/q7cg7m6bsYHKAQAAAAD/////uBHZWctn6PCakvHykk1q2lw8BpjTM+8y6tdgSwvLH7QBAAAAAP////8CUMMAAAAAAAAiUSDYqNijF6mXfzn5D6kTyl23+BgnQ57aXLeWvhV4pZaOvhQPAAAAAAAAFgAUpnzUfFcSZ1Jy+u6E37WqLAU5mQ4CSDBFAiEApoXDlssoXOzica3o5CQeevn+/Z3iA/Jggw/ayNJu20ACIGaFi2HU9K1gpXsZDPqcFVIVvS3HtigOa2mqVpu9rl9VASEDniHAI31VAGNWyeyQ+TevLEtdxpPlykwtSg3+dlAv1tMCRzBEAiA7YSz+uuBzF59Wn43J8KRiM3bKCtQR6cqwvFElMXk7gAIgb3crdS9rMX2e8wK9s0pUGf7+FaKSO7GGhwVWf4F099wBIQOeIcAjfVUAY1bJ7JD5N68sS13Gk+XKTC1KDf52UC/W0wJIMEUCIQDcDsKjrHxP8fACdftNddRWVtqBijEJtDrk8HJn8fZbTwIgZhOVu+bc1x6Vu/2VaFpSPQmNEqNLRobnC2xWe6UTXTMBIQOeIcAjfVUAY1bJ7JD5N68sS13Gk+XKTC1KDf52UC/W0wAAAABCiQIKJAgaEiCcNP5eT/MbXZnbGEKnOpHQ1iHi44mt7nCTdpOvBQAAABLgAS6AN2V8TaZphAXYuDMbvmFk0EltqXnrKnvCY23G053O6eJYIUFKWIeyarO1FzwIWJgqrRyFBbCK/XBMiJcpL4wtp3itKC/ErsO/oNOrR4eZrwcMRxq5q7gT+fANWE0R2qOs4vKozIRcx+g0k9VcJzSuuwfrdDEFoNeEJbDD/Ggn3gVEC5OEAiT/q3GdX72uy7HtVVQJysb8hiOwXdpbpYc7BIwttL0QYsX1lt34DlGg5PdcC+hr/CQESesfkSjBxU/6kv+UFHYHU2mGfgiZL3zYAZ1vEx1C2m3/EMwZvNlnSn0CAAAAAaRF3STMFuDhkNbELw0YjFyzm+0uUytf5GlGyyBVSJKlAAAAAAD/////AsQJAAAAAAAAFgAUW+EmJNCKK0JAldfAciHDNFDRS/EcogAAAAAAACJRIJ1t5dCX6TtaCf3U6a0LS+LWb6bPOsAnDNZ9lW/lI30iAAAAAFJA2TYPyiZXuQf8yt4euz2IMgi4ECVeZOKcTZuOr7RVnieJdD4LeihiTZDIDUr73MNeN/xtiknIVzlqYpyIiauwbFjwB2JeAgAAAAGkRd0kzBbg4ZDWxC8NGIxcs5vtLlMrX+RpRssgVUiSpQAAAAAA/////wGAuwAAAAAAACJRIGQKd305Kll9wtYBwESSzPsZLk44kBHn980PUhl2GgSfAAAAAGiA9wJyfQIAAAABt9QNZbGHtrHxU3+Uk/PIBeqwCaY/Yz3OoXzDUcn4uooAAAAAAP////8CYAkAAAAAAAAWABRb4SYk0IorQkCV18ByIcM0UNFL8bCaAAAAAAAAIlEgnW3l0JfpO1oJ/dTprQtL4tZvps86wCcM1n2Vb+UjfSIAAAAAekDy7WyNXc0RS0QXA6pbOhmd5jiAwuy4UvpgpKYbbRJD1DrQ+dDQG2gmQ1Nt01o3vCjw5BmJCDffDMsMpMg2BULT";
+  "CipiYm4xYWhoNzNucGY1YWV2dzB0Z251dHcyc2FjMmdkbDBrZ2p3NzAyZ20SRQgCEkEgYuhDJezbno4IQrhKaZoBchq/cqC5mtLhUsIV7o9ZZAw/NxcVl3O8mOvNXSjjvxbIeBEc7dFBgziJNJJeu2TMyhogniHAI31VAGNWyeyQ+TevLEtdxpPlykwtSg3+dlAv1tMiIGK99H3NV2E8N+428Kr6RoIG5K/6LZ1k9VeGvlT+GYBAKJBOMNCGAzrrAQIAAAAAAQEIEZJALFXj9HZu+RxlXpA3tylFJQghu4wjRfgWCTK7+kYGAAAA/////wJQwwAAAAAAACJRINio2KMXqZd/OfkPqRPKXbf4GCdDntpct5a+FXillo6++b4AAAAAAAAWABSmfNR8VxJnUnL67oTftaosBTmZDgJIMEUCIQCClQwTfrtitWamg+Q1uOypyxqlI2fM/OrMBcL2xuHOhQIgY6NXduBUYC8lIilBc+BAz7xmKT355m/Pjt+68Gv8Y0cBIQOeIcAjfVUAY1bJ7JD5N68sS13Gk+XKTC1KDf52UC/W0wAAAABCiQIKJAgbEiC3x6qnbAnUdaHSXessNzGgA0Q11ihde6T8W1MiCwAAABLgARBbT7M8or0SqU76jvIyZGH35oninQU8fOEjZsvliaqDzJY/uFDp/9BtrjMxrCvLUqvsdb4lOBj+Mh6A9vI9x2fq0lh33YEILDrvCShUWR0e0OnGX7sqAVdQeRobHZ/R6Ii7MZbRLtJJIMPBiMYPsDYNeYVBsj5ggsc1jA0hDzymtGKFUy/uHw2RimtbMPkzATR3PREShzkb9nD6hOhei+nKL8yFkHmLU1RA2kufxwz6n8SsQCOyjcDnWZwevc7H43J/hRJBIKm3QsCg/ZYdwJbToSLOqE739W+a6LEIMZXiSn0CAAAAAWpXFxgkJuyIwA2kANndS3iD2v4pxgHVvM1ivHNGTzTnAAAAAAD/////AsQJAAAAAAAAFgAUW+EmJNCKK0JAldfAciHDNFDRS/EcogAAAAAAACJRIJ1t5dCX6TtaCf3U6a0LS+LWb6bPOsAnDNZ9lW/lI30iAAAAAFJAzVEneUSuUMn/OGx5b2HgA8uU5jd1viYmsXDoI45LfhjkjTFUr4k9qk2SLSeVvkaKmMusP7pKY20L7A4QZcd+DljwB2JeAgAAAAFqVxcYJCbsiMANpADZ3Ut4g9r+KcYB1bzNYrxzRk805wAAAAAA/////wGAuwAAAAAAACJRIGQKd305Kll9wtYBwESSzPsZLk44kBHn980PUhl2GgSfAAAAAGiA9wJyfQIAAAABeuIYQtwAOYamNvYXGb1mcDWheQk9vOfxSc/4P88St9wAAAAAAP////8CYAkAAAAAAAAWABRb4SYk0IorQkCV18ByIcM0UNFL8bCaAAAAAAAAIlEgnW3l0JfpO1oJ/dTprQtL4tZvps86wCcM1n2Vb+UjfSIAAAAAekBsLYWDGgGB2llc2p9EhJ3uSGJH6K689a15Je3/Bu0iurdiyvOBK6JewmJwhPO2AGVpYqItoorhVFErVgHQETUU";
 
 const gasEstimate = 119597;
 
 (async () => {
+  const spinner = ora("Starting transaction signing process").start();
+
   try {
+    spinner.text = "Initializing wallet";
     // Create a wallet from the mnemonic
     const wallet = await DirectSecp256k1HdWallet.fromMnemonic(mnemonic, {
       prefix: "bbn", // address prefix
@@ -29,8 +33,9 @@ const gasEstimate = 119597;
 
     // Get the first account from the wallet
     const [firstAccount] = await wallet.getAccounts();
-    console.log("Account address:", firstAccount.address);
+    spinner.succeed(`Wallet initialized with address: ${firstAccount.address}`);
 
+    spinner.start("Connecting to Babylon network");
     // Hardcoded RPC endpoints for common chains
     const rpcEndpoints: Record<string, string> = {
       "bbn-test-5": "https://babylon-testnet-rpc.nodes.guru/",
@@ -50,13 +55,15 @@ const gasEstimate = 119597;
         registry: createBbnRegistry(),
       }
     );
+    spinner.succeed("Connected to Babylon network");
 
+    spinner.start("Processing transaction message");
     const messageBuffer = Buffer.from(message, "base64");
 
     // Decode the message
     const decodedMessage =
       btcstakingtx.MsgCreateBTCDelegation.decode(messageBuffer);
-    console.log("Decoded message:", decodedMessage);
+    spinner.succeed("Message decoded successfully");
 
     const gasWanted = Math.ceil(gasEstimate * 1.5);
     const fee: StdFee = {
@@ -70,6 +77,7 @@ const gasEstimate = 119597;
       value: decodedMessage,
     };
 
+    spinner.start("Broadcasting transaction");
     // Use signAndBroadcast which will handle the message encoding through the registry
     const tx = await client.signAndBroadcast(
       firstAccount.address,
@@ -78,8 +86,16 @@ const gasEstimate = 119597;
       `estimate transaction fee for ${txMessage.typeUrl}`
     );
 
-    console.log("Transaction sent:", tx);
+    spinner.succeed("Transaction broadcasted successfully");
+    console.log("\nTransaction details:", {
+      txHash: tx.transactionHash,
+      height: tx.height,
+      gasUsed: tx.gasUsed,
+      gasWanted: tx.gasWanted,
+    });
   } catch (error) {
-    console.error("Error:", error);
+    spinner.fail("Transaction signing process failed");
+    console.error("\nError details:", error);
+    throw error;
   }
 })();
