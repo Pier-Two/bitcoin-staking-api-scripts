@@ -10,10 +10,14 @@ import {
 import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { createBbnRegistry } from "./create-bbn-registry";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
-import { stakingApi } from "./staking-api";
+import { stakingApi } from "./api/staking-api";
 import { signPsbt } from "./helpers/signPsbt";
 import { signMessage } from "./helpers/signMessage";
 import { broadcastTx } from "./helpers/broadcastTx";
+import {
+  getStakingStatus,
+  StakingStatusResponse,
+} from "./api/get-staking-status";
 
 // Hardcoded RPC endpoints for common chains
 const rpcEndpoints: Record<string, string> = {
@@ -29,80 +33,6 @@ const params = {
 
 const network = networks.testnet; // testnet === signet
 const chainId = "bbn-test-5";
-
-/**
- * Represents the status of a staking transaction
- */
-type StakingStatus =
-  | "staking-transaction-broadcasted"
-  | "staking-transaction-confirmed"
-  | "delegation-active"
-  | "unbonding"
-  | "unbonded";
-
-/**
- * Represents the details of a staking transaction
- */
-interface StakingTransaction {
-  /** The transaction ID of the staking transaction */
-  txid: string;
-  /** Whether the transaction has been confirmed on the blockchain */
-  confirmed: boolean;
-  /** The number of confirmations the transaction has */
-  depth: number;
-  /** Whether the transaction has been broadcasted to the network */
-  broadcasted: boolean;
-}
-
-/**
- * Represents the delegation information (null when not yet delegated)
- */
-interface DelegationInfo {
-  // Add delegation info properties when they become available
-  // This is currently null in the example
-}
-
-/**
- * Represents the unbonding transaction (null when not unbonding)
- */
-interface UnbondingTransaction {
-  // Add unbonding transaction properties when they become available
-  // This is currently null in the example
-}
-
-/**
- * Represents the complete staking status response
- */
-interface StakingStatusResponse {
-  data: {
-    /** The current status of the staking process */
-    status: StakingStatus;
-    /** A human-readable explanation of the current status */
-    status_explanation: string;
-    /** Details about the staking transaction */
-    staking_transaction: StakingTransaction;
-    /** Information about the delegation, if active */
-    delegation_info: DelegationInfo | null;
-    /** Information about the unbonding transaction, if in progress */
-    unbonding_transaction: UnbondingTransaction | null;
-  };
-}
-
-const getStakingStatus = async (
-  txid: string
-): Promise<StakingStatusResponse> => {
-  const spinner = ora("Checking staking status").start();
-  try {
-    const response = await stakingApi.get<StakingStatusResponse>(
-      `/bitcoin/staking-status/${txid}`
-    );
-    spinner.succeed("Staking status retrieved");
-    return response.data;
-  } catch (error) {
-    spinner.fail("Failed to get staking status");
-    throw error;
-  }
-};
 
 /**
  * Polls the staking status until the transaction has at least 10 confirmations
