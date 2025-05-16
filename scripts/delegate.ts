@@ -1,12 +1,8 @@
-import axios, { AxiosError } from "axios";
-import { address, networks, payments, Psbt } from "bitcoinjs-lib";
-import ECPairFactory, { ECPairAPI, ECPairInterface } from "ecpair";
+import { networks, payments } from "bitcoinjs-lib";
+import ECPairFactory from "ecpair";
 import { btcPrivateKeyWIF, cosmosMnemonic } from "./private-keys";
 import * as ecc from "tiny-secp256k1";
-import * as bitcoinMessage from "bitcoinjs-message";
 import ora from "ora";
-
-import mempoolJS from "@mempool/mempool.js";
 import {
   DirectSecp256k1HdWallet,
   makeCosmoshubPath,
@@ -14,10 +10,10 @@ import {
 import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { createBbnRegistry } from "./create-bbn-registry";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
-
-const stakingApi = axios.create({
-  baseURL: "http://localhost:3000",
-});
+import { stakingApi } from "./staking-api";
+import { signPsbt } from "./helpers/signPsbt";
+import { signMessage } from "./helpers/signMessage";
+import { broadcastTx } from "./helpers/broadcastTx";
 
 // Hardcoded RPC endpoints for common chains
 const rpcEndpoints: Record<string, string> = {
@@ -92,68 +88,6 @@ interface StakingStatusResponse {
   };
 }
 
-const signPsbt = async (psbtHex: string, keyPair: ECPairInterface) => {
-  const psbt = Psbt.fromHex(psbtHex);
-
-  // sign all the inputs
-  psbt.signAllInputs({
-    publicKey: Buffer.from(keyPair.publicKey),
-    sign: (input: any) => {
-      return Buffer.from(keyPair.sign(input));
-    },
-    signSchnorr: (input: any) => {
-      return Buffer.from(keyPair.signSchnorr(input));
-    },
-    network,
-  });
-
-  // finalize all the inputs
-  psbt.finalizeAllInputs();
-
-  return psbt;
-};
-
-const signMessage = async (message: string, keyPair: ECPairInterface) => {
-  // Sign the message
-  const signature = bitcoinMessage.sign(
-    message,
-    Buffer.from(keyPair.privateKey!),
-    keyPair.compressed
-  );
-  const signatureBase64 = signature.toString("base64");
-
-  // Get the address for verification
-  const { address } = payments.p2pkh({
-    pubkey: Buffer.from(keyPair.publicKey),
-    network,
-  });
-
-  // Verify the signature
-  const isValid = bitcoinMessage.verify(message, address!, signatureBase64);
-
-  if (!isValid) {
-    throw new Error("Invalid signature");
-  }
-
-  return signatureBase64;
-};
-
-const broadcastTx = async (txHex: string) => {
-  const {
-    bitcoin: { transactions },
-  } = mempoolJS({
-    hostname: "mempool.space",
-    network: "signet",
-  });
-
-  try {
-    const txid = (await transactions.postTx({ txhex: txHex })) as string;
-    return txid;
-  } catch (error) {
-    throw new Error(error?.response?.data ?? "Failed to broadcast transaction");
-  }
-};
-
 const getStakingStatus = async (
   txid: string
 ): Promise<StakingStatusResponse> => {
@@ -224,7 +158,8 @@ const delegate = async () => {
     spinner.text = "Signing transaction";
     const signedPsbt = await signPsbt(
       response.data.data.unsigned_staking_tx,
-      keyPair
+      keyPair,
+      network
     );
 
     spinner.text = "Broadcasting transaction";
@@ -263,17 +198,20 @@ const delegate = async () => {
     spinner.text = "Signing delegation payloads";
     const signedSlashingPsbt = await signPsbt(
       delegationPayloads.data.data.slashingPsbtHex,
-      keyPair
+      keyPair,
+      network
     );
 
     const signedUnbondingSlashingPsbt = await signPsbt(
       delegationPayloads.data.data.unbondingSlashingPsbtHex,
-      keyPair
+      keyPair,
+      network
     );
 
     const signedBabylonAddress = await signMessage(
       delegationPayloads.data.data.babylonAddress,
-      keyPair
+      keyPair,
+      network
     );
 
     spinner.text = "Building registration transaction";
