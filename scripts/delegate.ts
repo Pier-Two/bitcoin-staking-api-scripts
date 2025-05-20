@@ -1,7 +1,5 @@
-import { networks, payments } from "bitcoinjs-lib";
-import ECPairFactory from "ecpair";
-import { btcPrivateKeyWIF, cosmosMnemonic } from "./private-keys";
-import * as ecc from "tiny-secp256k1";
+import { payments } from "bitcoinjs-lib";
+import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import {
   DirectSecp256k1HdWallet,
@@ -10,29 +8,21 @@ import {
 import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { createBbnRegistry } from "./create-bbn-registry";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
-import { stakingApi } from "./api/staking-api";
-import { signPsbt } from "./helpers/signPsbt";
-import { signMessage } from "./helpers/signMessage";
-import { broadcastTx } from "./helpers/broadcastTx";
+import { signPsbt } from "./helpers/sign-psbt";
+import { signMessage } from "./helpers/sign-message";
+import { broadcastTx } from "./helpers/broadcast-tx";
+import { getKeyPair } from "./helpers/get-key-pair";
+import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
 import {
-  getStakingStatus,
+  stakingApiClient,
   StakingStatusResponse,
-} from "./api/get-staking-status";
-
-// Hardcoded RPC endpoints for common chains
-const rpcEndpoints: Record<string, string> = {
-  "bbn-test-5": "https://babylon-testnet-rpc.nodes.guru/",
-  // TODO: add mainnet endpoint
-};
+} from "./api/staking-api-client";
 
 const params = {
   amount_satoshi: 50000,
   time_lock: 10000,
   auto_fund: true,
 };
-
-const network = networks.testnet; // testnet === signet
-const chainId = "bbn-test-5";
 
 /**
  * Polls the staking status until the transaction has at least 10 confirmations
@@ -49,7 +39,7 @@ const waitForConfirmations = async (
   const spinner = ora("Waiting for transaction confirmations").start();
 
   while (true) {
-    const status = await getStakingStatus(txid);
+    const status = await stakingApiClient.getStakingStatus(txid);
     const depth = status.data.staking_transaction.depth;
 
     spinner.text = `Waiting for confirmations (${depth}/${requiredConfirmations}) - Status: ${status.data.status}`;
@@ -67,29 +57,24 @@ const delegate = async () => {
   const spinner = ora("Starting delegation process").start();
 
   try {
-    // Create ECPair from WIF private key
-    const ECPair = ECPairFactory(ecc);
-    const keyPair = ECPair.fromWIF(btcPrivateKeyWIF, network);
+    // Get key pair using helper
+    const keyPair = getKeyPair(bitcoinNetwork);
 
     spinner.text = "Building staking transaction";
-    const response = await stakingApi.post<{
-      data: {
-        unsigned_staking_tx: string;
-      };
-    }>("/bitcoin/build-staking-transaction", {
+    const response = await stakingApiClient.buildStakingTransaction({
       ...params,
       public_key: Buffer.from(keyPair.publicKey).toString("hex"),
       staking_address: payments.p2wpkh({
         pubkey: Buffer.from(keyPair.publicKey),
-        network,
+        network: bitcoinNetwork,
       }).address!,
     });
 
     spinner.text = "Signing transaction";
     const signedPsbt = await signPsbt(
-      response.data.data.unsigned_staking_tx,
+      response.data.unsigned_staking_tx,
       keyPair,
-      network
+      bitcoinNetwork
     );
 
     spinner.text = "Broadcasting transaction";
@@ -114,55 +99,45 @@ const delegate = async () => {
     const [firstAccount] = await wallet.getAccounts();
     spinner.text = "Getting delegation payloads";
 
-    const delegationPayloads = await stakingApi.post<{
-      data: {
-        slashingPsbtHex: string;
-        unbondingSlashingPsbtHex: string;
-        babylonAddress: string;
-      };
-    }>("/bitcoin/delegation-payloads", {
+    const delegationPayloads = await stakingApiClient.getDelegationPayloads({
       staking_tx_id: txid,
       babylon_address: firstAccount.address,
     });
 
     spinner.text = "Signing delegation payloads";
     const signedSlashingPsbt = await signPsbt(
-      delegationPayloads.data.data.slashingPsbtHex,
+      delegationPayloads.data.slashingPsbtHex,
       keyPair,
-      network
+      bitcoinNetwork
     );
 
     const signedUnbondingSlashingPsbt = await signPsbt(
-      delegationPayloads.data.data.unbondingSlashingPsbtHex,
+      delegationPayloads.data.unbondingSlashingPsbtHex,
       keyPair,
-      network
+      bitcoinNetwork
     );
 
     const signedBabylonAddress = await signMessage(
-      delegationPayloads.data.data.babylonAddress,
+      delegationPayloads.data.babylonAddress,
       keyPair,
-      network
+      bitcoinNetwork
     );
 
     spinner.text = "Building registration transaction";
-    const registrationTransaction = await stakingApi.post<{
-      data: {
-        transaction: string;
-        gas_estimate: number;
-      };
-    }>("/bitcoin/build-registration-transaction", {
-      staking_tx_id: txid,
-      signed_payloads: {
-        slashing_psbt_hex: signedSlashingPsbt.toHex(),
-        unbonding_slashing_psbt_hex: signedUnbondingSlashingPsbt.toHex(),
-        babylon_address: signedBabylonAddress,
-      },
-    });
+    const registrationTransaction =
+      await stakingApiClient.buildRegistrationTransaction({
+        staking_tx_id: txid,
+        signed_payloads: {
+          slashing_psbt_hex: signedSlashingPsbt.toHex(),
+          unbonding_slashing_psbt_hex: signedUnbondingSlashingPsbt.toHex(),
+          babylon_address: signedBabylonAddress,
+        },
+      });
 
     spinner.text = "Connecting to Babylon network";
-    const endpoint = rpcEndpoints[chainId];
+    const endpoint = rpcEndpoints[babylonChainId];
     if (!endpoint) {
-      throw new Error(`No RPC endpoint found for chain ${chainId}`);
+      throw new Error(`No RPC endpoint found for chain ${babylonChainId}`);
     }
 
     const client = await SigningStargateClient.connectWithSigner(
@@ -174,7 +149,7 @@ const delegate = async () => {
     );
 
     const messageBuffer = Buffer.from(
-      registrationTransaction.data.data.transaction,
+      registrationTransaction.data.transaction,
       "base64"
     );
 
@@ -182,7 +157,7 @@ const delegate = async () => {
       btcstakingtx.MsgCreateBTCDelegation.decode(messageBuffer);
 
     const gasWanted = Math.ceil(
-      registrationTransaction.data.data.gas_estimate * 1.5
+      registrationTransaction.data.gas_estimate * 1.5
     );
     const fee: StdFee = {
       amount: [{ denom: "ubbn", amount: (gasWanted * 0.002).toFixed(0) }],
