@@ -5,7 +5,7 @@ import {
 } from "@cosmjs/stargate";
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
-import { createBbnRegistry } from "./create-bbn-registry";
+import { createBbnRegistry } from "./helpers/create-bbn-registry";
 import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import { babylonChainId, rpcEndpoints } from "./helpers/config";

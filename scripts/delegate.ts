@@ -6,7 +6,7 @@ import {
   makeCosmoshubPath,
 } from "@cosmjs/proto-signing";
 import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
-import { createBbnRegistry } from "./create-bbn-registry";
+import { createBbnRegistry } from "./helpers/create-bbn-registry";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
 import { signPsbt } from "./helpers/sign-psbt";
 import { signMessage } from "./helpers/sign-message";
