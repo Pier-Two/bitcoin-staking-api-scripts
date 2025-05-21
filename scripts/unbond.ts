@@ -6,6 +6,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import ora from "ora";
 import { AxiosError } from "axios";
+import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 
 interface Arguments {
   txid: string;
@@ -41,6 +42,9 @@ const { txid: STAKING_TX_ID, verbose } = argv;
  * 3. Submit the signed transaction to be combined with covenant signatures
  */
 async function unbondWithSigning() {
+  // Check if API server is running
+  await ensureApiHealthy();
+
   const spinner = ora(
     `Starting unbonding process for staking transaction: ${STAKING_TX_ID}`,
   ).start();
@@ -79,6 +83,7 @@ async function unbondWithSigning() {
 
     // Step 2: Sign the PSBT with the staker's private key
     const signedPsbt = await signPsbt(unbonding_psbt, keyPair, bitcoinNetwork);
+
     const signedTransactionHex = signedPsbt.extractTransaction().toHex();
 
     if (verbose) {

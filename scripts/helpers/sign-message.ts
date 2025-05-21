@@ -9,6 +9,7 @@ export const signMessage = async (message: string, keyPair: ECPairInterface, net
     Buffer.from(keyPair.privateKey!),
     keyPair.compressed,
   );
+
   const signatureBase64 = signature.toString("base64");
 
   // Get the address for verification
@@ -20,9 +21,7 @@ export const signMessage = async (message: string, keyPair: ECPairInterface, net
   // Verify the signature
   const isValid = bitcoinMessage.verify(message, address!, signatureBase64);
 
-  if (!isValid) {
-    throw new Error("Invalid signature");
-  }
+  if (!isValid) throw new Error("Invalid signature");
 
   return signatureBase64;
 };

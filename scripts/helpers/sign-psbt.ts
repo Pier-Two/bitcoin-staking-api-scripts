@@ -5,7 +5,7 @@ export const signPsbt = async (psbtHex: string, keyPair: ECPairInterface, networ
   const psbt = Psbt.fromHex(psbtHex);
 
   // sign all the inputs
-  psbt.signAllInputs({
+  await psbt.signAllInputsAsync({
     publicKey: Buffer.from(keyPair.publicKey),
     sign: (input: Buffer) => {
       return Buffer.from(keyPair.sign(input));

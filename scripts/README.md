@@ -19,6 +19,7 @@ cp .env.example .env
 - `pnpm sign-cosmos-tx` - Sign a Cosmos transaction
 - `pnpm sign-message` - Sign a Bitcoin message
 - `pnpm sign-psbt` - Sign a Bitcoin PSBT
+- `pnpm staking-status` - Check the status of a staking transaction
 - `pnpm unbond` - Run the unbonding script
 - `pnpm lint:deps` - Check for unused dependencies
 - `pnpm check:missing` - Check for missing dependencies
@@ -106,6 +107,22 @@ pnpm unbond --txid abc123def456 --verbose
 pnpm unbond -t abc123def456 -v
 ```
 
+### Staking Status
+
+```bash
+# Show help
+pnpm staking-status --help
+
+# Check status of a staking transaction
+pnpm staking-status --txid abc123def456
+
+# Show detailed JSON output
+pnpm staking-status --txid abc123def456 --verbose
+
+# Use short flags
+pnpm staking-status -t abc123def456 -v
+```
+
 ## Development
 
 This project uses:
@@ -113,6 +130,17 @@ This project uses:
 - **SWC** for fast TypeScript compilation and execution
 - **Knip** for dependency management
 - **Yargs** for command-line argument parsing
+- **Axios** for API communication
+
+### API Health Check
+
+All scripts now automatically check if the API server is running before execution. The check:
+
+1. Makes a request to the `/health` endpoint
+2. Verifies the response is "HEALTHY"
+3. Exits with an error if the API server is unavailable
+
+This ensures that scripts fail fast if the API is not available, avoiding confusing errors later in execution.
 
 ### Dependencies
 

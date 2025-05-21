@@ -236,6 +236,18 @@ class StakingApiClient {
     );
     return response.data;
   }
+
+  /**
+   * Check if the API server is running
+   * @returns A promise that resolves if the server is healthy, or rejects if it's not
+   */
+  async checkHealth(): Promise<boolean> {
+    const response = await this.client.get<string>("/health");
+    if (response.data !== "HEALTHY") {
+      throw new Error(`API server is not healthy. Response: ${response.data}`);
+    }
+    return true;
+  }
 }
 
 // Export a singleton instance

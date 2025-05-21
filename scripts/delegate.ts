@@ -13,6 +13,7 @@ import { broadcastTx } from "./helpers/broadcast-tx";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
 import { stakingApiClient, StakingStatusResponse } from "./api/staking-api-client";
+import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 
 interface Arguments {
   amount: number;
@@ -139,6 +140,9 @@ To resume later, run:
 };
 
 const delegate = async () => {
+  // Check if API server is running
+  await ensureApiHealthy();
+
   const spinner = ora("Starting delegation process").start();
 
   try {
