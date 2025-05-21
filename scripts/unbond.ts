@@ -2,17 +2,38 @@ import { signPsbt } from "./helpers/sign-psbt";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork } from "./helpers/config";
 import { stakingApiClient } from "./api/staking-api-client";
+import yargs from "yargs";
+import { hideBin } from "yargs/helpers";
+import ora from "ora";
+import { AxiosError } from "axios";
 
-const STAKING_TX_ID = process.argv[2];
-
-// Check if required arguments are provided
-if (!STAKING_TX_ID) {
-  console.error("Please provide a staking transaction ID");
-  process.exit(1);
+interface Arguments {
+  txid: string;
+  verbose?: boolean;
 }
 
-// Get the key pair using our helper
-const keyPair = getKeyPair(bitcoinNetwork);
+// Parse command line arguments
+const argv = yargs(hideBin(process.argv))
+  .options({
+    txid: {
+      alias: "t",
+      describe: "Staking transaction ID to unbond",
+      type: "string",
+      demandOption: true,
+    },
+    verbose: {
+      alias: "v",
+      describe: "Show verbose output",
+      type: "boolean",
+      default: false,
+    },
+  })
+  .example("$0 --txid abc123def456", "Unbond the staking transaction with ID abc123def456")
+  .example("$0 -t abc123def456 --verbose", "Unbond with verbose logging")
+  .help()
+  .parseSync() as Arguments;
+
+const { txid: STAKING_TX_ID, verbose } = argv;
 
 /**
  * 1. Build the unbonding transaction (PSBT)
@@ -20,108 +41,104 @@ const keyPair = getKeyPair(bitcoinNetwork);
  * 3. Submit the signed transaction to be combined with covenant signatures
  */
 async function unbondWithSigning() {
+  const spinner = ora(
+    `Starting unbonding process for staking transaction: ${STAKING_TX_ID}`,
+  ).start();
+
   try {
-    console.log(
-      `Starting unbonding process for staking transaction: ${STAKING_TX_ID}`
-    );
+    // Get the key pair using our helper
+    const keyPair = getKeyPair(bitcoinNetwork);
 
     // Step 1: Get the unbonding PSBT from the API
-    console.log("Step 1: Building unbonding transaction...");
+    spinner.text = "Building unbonding transaction...";
     const buildResponse = await stakingApiClient.buildUnbondingTransaction({
       staking_tx_id: STAKING_TX_ID,
     });
 
-    console.log("API Response:", JSON.stringify(buildResponse.data, null, 2));
+    if (verbose) {
+      spinner.info("API Response received");
+      console.log(JSON.stringify(buildResponse.data, null, 2));
+      spinner.start("Processing response data");
+    }
 
     // Extract data from the response
-    const { unbonding_psbt, instructions, staking_param_version } =
-      buildResponse.data;
+    const { unbonding_psbt, instructions, staking_param_version } = buildResponse.data;
 
     if (!unbonding_psbt) {
       throw new Error("No unbonding_psbt received from API");
     }
 
-    console.log(
-      `Received unbonding PSBT (first 50 chars): ${unbonding_psbt.substring(
-        0,
-        50
-      )}...`
-    );
-    console.log(`Instructions: ${instructions}`);
-    console.log(`Staking Parameter Version: ${staking_param_version}`);
+    if (verbose) {
+      spinner.info(`Received unbonding PSBT: ${unbonding_psbt.substring(0, 50)}...`);
+      spinner.info(`Instructions: ${instructions}`);
+      spinner.info(`Staking Parameter Version: ${staking_param_version}`);
+      spinner.start("Signing PSBT with staker's private key");
+    } else {
+      spinner.text = "Signing PSBT with staker's private key";
+    }
 
     // Step 2: Sign the PSBT with the staker's private key
-    console.log("\nStep 2: Signing the PSBT with staker's private key...");
-
-    // Use our helper function to sign the PSBT
     const signedPsbt = await signPsbt(unbonding_psbt, keyPair, bitcoinNetwork);
-
     const signedTransactionHex = signedPsbt.extractTransaction().toHex();
-    console.log(
-      `Signed PSBT (first 50 chars): ${signedTransactionHex.substring(
-        0,
-        50
-      )}...`
-    );
+
+    if (verbose) {
+      spinner.info(`Signed PSBT: ${signedTransactionHex.substring(0, 50)}...`);
+      spinner.start("Submitting signed transaction");
+    } else {
+      spinner.text = "Submitting signed transaction";
+    }
 
     // Step 3: Submit the signed transaction
-    console.log("\nStep 3: Submitting signed transaction...");
-    // According to the docs, we need to use the PSBT hex, not the tx hex
-    // Try both ways - first with the PSBT hex
-    console.log(
-      "Submitting with PSBT hex payload:",
-      JSON.stringify(
-        {
-          staking_tx_id: STAKING_TX_ID,
-          signed_unbonding_tx: signedTransactionHex,
-        },
-        null,
-        2
-      )
-    );
+    if (verbose) {
+      console.log(
+        "Submitting payload:",
+        JSON.stringify(
+          {
+            staking_tx_id: STAKING_TX_ID,
+            signed_unbonding_tx: signedTransactionHex,
+          },
+          null,
+          2,
+        ),
+      );
+    }
 
     const submitResponse = await stakingApiClient.submitUnbondingTransaction({
       staking_tx_id: STAKING_TX_ID,
       signed_unbonding_tx: signedTransactionHex,
     });
 
-    console.log(
-      "Submission response:",
-      JSON.stringify(submitResponse, null, 2)
-    );
+    spinner.succeed("Unbonding transaction has been processed successfully");
 
-    // Get the response data
-    const submitResponseData = submitResponse.data;
-
-    console.log("Success! Unbonding transaction has been processed:");
-    console.log(submitResponseData);
+    if (verbose) {
+      console.log("\nSubmission response:", JSON.stringify(submitResponse.data, null, 2));
+    } else {
+      console.log("\nTransaction details:", {
+        staking_tx_id: STAKING_TX_ID,
+        status: "Unbonded",
+      });
+    }
 
     return submitResponse;
-  } catch (error) {
-    console.error("Error during unbonding process:");
-    if (error.response) {
+  } catch (error: unknown) {
+    spinner.fail("Error during unbonding process");
+
+    if (error instanceof AxiosError) {
       // The request was made and the server responded with a status code
       // that falls out of the range of 2xx
-      console.error(`Status: ${error.response.status}`);
-      console.error(`Data: ${JSON.stringify(error.response.data, null, 2)}`);
-    } else if (error.request) {
+      console.error(`Status: ${error.response?.status}`);
+      console.error(`Data: ${JSON.stringify(error.response?.data, null, 2)}`);
+    } else if (error instanceof Error && "request" in error) {
       // The request was made but no response was received
       console.error("No response received from server");
     } else {
       // Something happened in setting up the request that triggered an Error
-      console.error(`Error message: ${error.message}`);
+      console.error(`Error message: ${error instanceof Error ? error.message : String(error)}`);
     }
-    throw error;
+
+    process.exit(1);
   }
 }
 
 // Run the function
-unbondWithSigning()
-  .then(() => {
-    console.log("Unbonding process completed successfully");
-    process.exit(0);
-  })
-  .catch(() => {
-    console.error("Unbonding process failed");
-    process.exit(1);
-  });
+unbondWithSigning();

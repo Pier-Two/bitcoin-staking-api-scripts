@@ -4,7 +4,16 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "delegate": "node -r @swc-node/register delegate.ts",
+    "sign-cosmos-tx": "node -r @swc-node/register sign-cosmos-tx.ts",
+    "sign-message": "node -r @swc-node/register sign-message.ts",
+    "sign-psbt": "node -r @swc-node/register sign-psbt.ts",
+    "unbond": "node -r @swc-node/register unbond.ts",
+    "lint:deps": "knip",
+    "check:missing": "knip --include unlisted",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "format": "prettier --write \"**/*.{ts,json}\""
   },
   "keywords": [],
   "author": "",
@@ -12,20 +21,31 @@
   "packageManager": "pnpm@9.15.4+sha512.b2dc20e2fc72b3e18848459b37359a32064663e5627a51e4c74b2c29dd8e8e0491483c3abb40789cfd578bf362fb6ba8261b05f0387d76792ed6e23ea3b1b6a0",
   "dependencies": {
     "@babylonlabs-io/babylon-proto-ts": "^1.0.1",
-    "@babylonlabs-io/btc-staking-ts": "^1.0.3",
     "@cosmjs/proto-signing": "^0.33.1",
     "@cosmjs/stargate": "^0.33.1",
     "@mempool/mempool.js": "^3.0.0",
-    "@msgpack/msgpack": "^3.1.1",
+    "axios": "^1.9.0",
     "bitcoinjs-lib": "^6.1.7",
     "bitcoinjs-message": "^2.2.0",
     "dotenv": "^16.5.0",
     "ecpair": "^3.0.0",
     "ora": "^8.2.0",
-    "tiny-secp256k1": "^2.2.3"
+    "tiny-secp256k1": "^2.2.3",
+    "yargs": "^17.7.2"
   },
   "devDependencies": {
-    "@cosmology/telescope": "^1.12.2",
-    "@types/rimraf": "^4.0.5"
+    "@eslint/js": "^9.27.0",
+    "@swc-node/register": "^1.10.10",
+    "@swc/core": "^1.11.24",
+    "@types/yargs": "^17.0.33",
+    "@typescript-eslint/eslint-plugin": "^8.32.1",
+    "@typescript-eslint/parser": "^8.32.1",
+    "eslint": "^9.27.0",
+    "eslint-config-prettier": "^10.1.5",
+    "eslint-plugin-prettier": "^5.4.0",
+    "knip": "^5.57.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.32.1"
   }
 }

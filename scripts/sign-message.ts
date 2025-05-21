@@ -1,13 +1,31 @@
 import * as bitcoin from "bitcoinjs-lib";
 import ora from "ora";
+import yargs from "yargs";
+import { hideBin } from "yargs/helpers";
 import { signMessage } from "./helpers/sign-message";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork } from "./helpers/config";
 
-/**
- * Config
- */
-const message = "Hello, world!";
+interface Arguments {
+  message: string;
+}
+
+// Parse command line arguments
+const argv = yargs(hideBin(process.argv))
+  .options({
+    message: {
+      alias: "m",
+      describe: "Message to sign",
+      type: "string",
+      demandOption: true,
+    },
+  })
+  .example('$0 --message "Hello, world!"', 'Sign the message "Hello, world!"')
+  .example('$0 -m "Hello, world!"', "Sign the message using the short flag")
+  .help()
+  .parseSync() as Arguments;
+
+const { message } = argv;
 
 (async () => {
   const spinner = ora("Starting message signing process").start();
@@ -38,6 +56,6 @@ const message = "Hello, world!";
   } catch (error) {
     spinner.fail("Message signing process failed");
     console.error("\nError details:", error);
-    throw error;
+    process.exit(1);
   }
 })();

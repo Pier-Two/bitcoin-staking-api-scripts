@@ -31,22 +31,6 @@ export interface StakingTransaction {
 }
 
 /**
- * Represents the delegation information (null when not yet delegated)
- */
-export interface DelegationInfo {
-  // Add delegation info properties when they become available
-  // This is currently null in the example
-}
-
-/**
- * Represents the unbonding transaction (null when not unbonding)
- */
-export interface UnbondingTransaction {
-  // Add unbonding transaction properties when they become available
-  // This is currently null in the example
-}
-
-/**
  * Represents the complete staking status response
  */
 export interface StakingStatusResponse {
@@ -57,10 +41,6 @@ export interface StakingStatusResponse {
     status_explanation: string;
     /** Details about the staking transaction */
     staking_transaction: StakingTransaction;
-    /** Information about the delegation, if active */
-    delegation_info: DelegationInfo | null;
-    /** Information about the unbonding transaction, if in progress */
-    unbonding_transaction: UnbondingTransaction | null;
   };
 }
 
@@ -175,11 +155,12 @@ class StakingApiClient {
    * @returns A promise resolving to the unsigned staking transaction
    */
   async buildStakingTransaction(
-    params: BuildStakingTransactionRequest
+    params: BuildStakingTransactionRequest,
   ): Promise<ApiResponse<BuildStakingTransactionResponse>> {
-    const response = await this.client.post<
-      ApiResponse<BuildStakingTransactionResponse>
-    >("/bitcoin/build-staking-transaction", params);
+    const response = await this.client.post<ApiResponse<BuildStakingTransactionResponse>>(
+      "/bitcoin/build-staking-transaction",
+      params,
+    );
     return response.data;
   }
 
@@ -189,11 +170,12 @@ class StakingApiClient {
    * @returns A promise resolving to the delegation payloads
    */
   async getDelegationPayloads(
-    params: DelegationPayloadsRequest
+    params: DelegationPayloadsRequest,
   ): Promise<ApiResponse<DelegationPayloadsResponse>> {
-    const response = await this.client.post<
-      ApiResponse<DelegationPayloadsResponse>
-    >("/bitcoin/delegation-payloads", params);
+    const response = await this.client.post<ApiResponse<DelegationPayloadsResponse>>(
+      "/bitcoin/delegation-payloads",
+      params,
+    );
     return response.data;
   }
 
@@ -203,11 +185,12 @@ class StakingApiClient {
    * @returns A promise resolving to the registration transaction
    */
   async buildRegistrationTransaction(
-    params: BuildRegistrationTransactionRequest
+    params: BuildRegistrationTransactionRequest,
   ): Promise<ApiResponse<BuildRegistrationTransactionResponse>> {
-    const response = await this.client.post<
-      ApiResponse<BuildRegistrationTransactionResponse>
-    >("/bitcoin/build-registration-transaction", params);
+    const response = await this.client.post<ApiResponse<BuildRegistrationTransactionResponse>>(
+      "/bitcoin/build-registration-transaction",
+      params,
+    );
     return response.data;
   }
 
@@ -217,11 +200,12 @@ class StakingApiClient {
    * @returns A promise resolving to the unbonding transaction
    */
   async buildUnbondingTransaction(
-    params: BuildUnbondingTransactionRequest
+    params: BuildUnbondingTransactionRequest,
   ): Promise<ApiResponse<BuildUnbondingTransactionResponse>> {
-    const response = await this.client.post<
-      ApiResponse<BuildUnbondingTransactionResponse>
-    >("/bitcoin/build-unbonding-transaction", params);
+    const response = await this.client.post<ApiResponse<BuildUnbondingTransactionResponse>>(
+      "/bitcoin/build-unbonding-transaction",
+      params,
+    );
     return response.data;
   }
 
@@ -231,11 +215,12 @@ class StakingApiClient {
    * @returns A promise resolving to the submission response
    */
   async submitUnbondingTransaction(
-    params: SubmitUnbondingTransactionRequest
+    params: SubmitUnbondingTransactionRequest,
   ): Promise<ApiResponse<SubmitUnbondingTransactionResponse>> {
-    const response = await this.client.post<
-      ApiResponse<SubmitUnbondingTransactionResponse>
-    >("/bitcoin/submit-unbonding-transaction", params);
+    const response = await this.client.post<ApiResponse<SubmitUnbondingTransactionResponse>>(
+      "/bitcoin/submit-unbonding-transaction",
+      params,
+    );
     return response.data;
   }
 
@@ -246,7 +231,7 @@ class StakingApiClient {
    */
   async getStakingStatus(txid: string): Promise<StakingStatusResponse> {
     const response = await this.client.get<StakingStatusResponse>(
-      `/bitcoin/staking-status/${txid}`
+      `/bitcoin/staking-status/${txid}`,
     );
     return response.data;
   }

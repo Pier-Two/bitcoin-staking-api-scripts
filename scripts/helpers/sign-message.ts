@@ -2,16 +2,12 @@ import { Network, payments } from "bitcoinjs-lib";
 import * as bitcoinMessage from "bitcoinjs-message";
 import { ECPairInterface } from "ecpair";
 
-export const signMessage = async (
-  message: string,
-  keyPair: ECPairInterface,
-  network: Network
-) => {
+export const signMessage = async (message: string, keyPair: ECPairInterface, network: Network) => {
   // Sign the message
   const signature = bitcoinMessage.sign(
     message,
     Buffer.from(keyPair.privateKey!),
-    keyPair.compressed
+    keyPair.compressed,
   );
   const signatureBase64 = signature.toString("base64");
 

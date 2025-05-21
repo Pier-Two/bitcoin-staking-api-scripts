@@ -1,0 +1,131 @@
+# Bitcoin Staking Scripts
+
+This directory contains TypeScript scripts for interacting with Bitcoin staking services.
+
+## Setup
+
+```bash
+# Install dependencies
+pnpm install
+
+# Set up environment variables
+cp .env.example .env
+# Edit .env with your private keys
+```
+
+## Available Scripts
+
+- `pnpm delegate` - Run the delegation script
+- `pnpm sign-cosmos-tx` - Sign a Cosmos transaction
+- `pnpm sign-message` - Sign a Bitcoin message
+- `pnpm sign-psbt` - Sign a Bitcoin PSBT
+- `pnpm unbond` - Run the unbonding script
+- `pnpm lint:deps` - Check for unused dependencies
+- `pnpm check:missing` - Check for missing dependencies
+
+## Command-Line Arguments
+
+All scripts now accept command-line arguments instead of hardcoded values:
+
+### Delegate
+
+```bash
+# Show help
+pnpm delegate --help
+
+# Delegate with custom amount and timelock
+pnpm delegate --amount 100000 --timeLock 5000
+
+# Skip waiting for confirmations
+pnpm delegate --skipConfirmationWait
+
+# Use short flags
+pnpm delegate -a 100000 -t 5000 -c 1
+
+# Resume a previously interrupted process (from confirmation wait)
+pnpm delegate --txid abc123def456 --resumeFrom confirmations
+
+# Resume a previously interrupted process (from delegation stage, after confirmations)
+pnpm delegate --txid abc123def456 --resumeFrom delegation
+```
+
+Note: The confirmation waiting process can take hours on Bitcoin networks. You can safely cancel the process at any time with Ctrl+C and resume later using the provided command.
+
+### Sign Message
+
+```bash
+# Show help
+pnpm sign-message --help
+
+# Sign a specific message
+pnpm sign-message --message "Hello, world!"
+
+# Use short flag
+pnpm sign-message -m "Hello, world!"
+```
+
+### Sign PSBT
+
+```bash
+# Show help
+pnpm sign-psbt --help
+
+# Sign a PSBT and broadcast it
+pnpm sign-psbt --psbt "70736274ff01..." --broadcast
+
+# Use short flags
+pnpm sign-psbt -p "70736274ff01..." -b
+```
+
+### Sign Cosmos Transaction
+
+```bash
+# Show help
+pnpm sign-cosmos-tx --help
+
+# Sign a Cosmos transaction with custom gas settings
+pnpm sign-cosmos-tx --message "Base64EncodedMessage" --gasEstimate 200000 --gasPriceMultiplier 2.0
+
+# Use short flags
+pnpm sign-cosmos-tx -m "Base64EncodedMessage" -g 200000 -p 2.0
+```
+
+### Unbond
+
+```bash
+# Show help
+pnpm unbond --help
+
+# Unbond a specific staking transaction
+pnpm unbond --txid abc123def456
+
+# Show verbose output
+pnpm unbond --txid abc123def456 --verbose
+
+# Use short flags
+pnpm unbond -t abc123def456 -v
+```
+
+## Development
+
+This project uses:
+
+- **SWC** for fast TypeScript compilation and execution
+- **Knip** for dependency management
+- **Yargs** for command-line argument parsing
+
+### Dependencies
+
+Some dependencies are marked as ignored in the knip.json file:
+- `@swc-node/register` - Used for running TypeScript files directly
+- `@swc/core` - Core SWC engine
+- `typescript` - Used for type checking
+
+These dependencies are used by the build system but not directly imported in the TypeScript code.
+
+### Environment Variables
+
+Required environment variables in `.env`:
+- `BTC_PRIVATE_KEY_WIF` - Bitcoin private key in WIF format
+- `COSMOS_MNEMONIC` - Cosmos wallet mnemonic
+- `API_BASE_URL` - API base URL (defaults to http://localhost:3000)

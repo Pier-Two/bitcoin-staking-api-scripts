@@ -1,24 +1,53 @@
-import {
-  makeCosmoshubPath,
-  SigningStargateClient,
-  StdFee,
-} from "@cosmjs/stargate";
+import { makeCosmoshubPath, SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
 import { createBbnRegistry } from "./helpers/create-bbn-registry";
 import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
+import yargs from "yargs";
+import { hideBin } from "yargs/helpers";
 import { babylonChainId, rpcEndpoints } from "./helpers/config";
 
-/**
- * Config
- */
+interface Arguments {
+  message: string;
+  gasEstimate: number;
+  gasPriceMultiplier: number;
+}
+
+// Parse command line arguments
+const argv = yargs(hideBin(process.argv))
+  .options({
+    message: {
+      alias: "m",
+      describe: "Base64 encoded Cosmos transaction message",
+      type: "string",
+      demandOption: true,
+    },
+    gasEstimate: {
+      alias: "g",
+      describe: "Gas estimate for the transaction",
+      type: "number",
+      demandOption: true,
+    },
+    gasPriceMultiplier: {
+      alias: "p",
+      describe: "Multiplier for gas price (default is 1.5)",
+      type: "number",
+      default: 1.5,
+    },
+  })
+  .example(
+    '$0 --message "CipiYm4xYWhoNzNucG..." --gasEstimate 200000',
+    "Sign the provided Cosmos message",
+  )
+  .example('$0 -m "CipiYm4xYWhoNzNucG..." -g 200000', "Sign with custom gas estimate")
+  .help()
+  .parseSync() as Arguments;
+
+const { message, gasEstimate, gasPriceMultiplier } = argv;
+
+// Use the cosmosMnemonic from private-keys.ts
 const mnemonic = cosmosMnemonic;
-
-const message =
-  "CipiYm4xYWhoNzNucGY1YWV2dzB0Z251dHcyc2FjMmdkbDBrZ2p3NzAyZ20SRQgCEkEgYuhDJezbno4IQrhKaZoBchq/cqC5mtLhUsIV7o9ZZAw/NxcVl3O8mOvNXSjjvxbIeBEc7dFBgziJNJJeu2TMyhogniHAI31VAGNWyeyQ+TevLEtdxpPlykwtSg3+dlAv1tMiIGK99H3NV2E8N+428Kr6RoIG5K/6LZ1k9VeGvlT+GYBAKJBOMNCGAzrrAQIAAAAAAQEIEZJALFXj9HZu+RxlXpA3tylFJQghu4wjRfgWCTK7+kYGAAAA/////wJQwwAAAAAAACJRINio2KMXqZd/OfkPqRPKXbf4GCdDntpct5a+FXillo6++b4AAAAAAAAWABSmfNR8VxJnUnL67oTftaosBTmZDgJIMEUCIQCClQwTfrtitWamg+Q1uOypyxqlI2fM/OrMBcL2xuHOhQIgY6NXduBUYC8lIilBc+BAz7xmKT355m/Pjt+68Gv8Y0cBIQOeIcAjfVUAY1bJ7JD5N68sS13Gk+XKTC1KDf52UC/W0wAAAABCiQIKJAgbEiC3x6qnbAnUdaHSXessNzGgA0Q11ihde6T8W1MiCwAAABLgARBbT7M8or0SqU76jvIyZGH35oninQU8fOEjZsvliaqDzJY/uFDp/9BtrjMxrCvLUqvsdb4lOBj+Mh6A9vI9x2fq0lh33YEILDrvCShUWR0e0OnGX7sqAVdQeRobHZ/R6Ii7MZbRLtJJIMPBiMYPsDYNeYVBsj5ggsc1jA0hDzymtGKFUy/uHw2RimtbMPkzATR3PREShzkb9nD6hOhei+nKL8yFkHmLU1RA2kufxwz6n8SsQCOyjcDnWZwevc7H43J/hRJBIKm3QsCg/ZYdwJbToSLOqE739W+a6LEIMZXiSn0CAAAAAWpXFxgkJuyIwA2kANndS3iD2v4pxgHVvM1ivHNGTzTnAAAAAAD/////AsQJAAAAAAAAFgAUW+EmJNCKK0JAldfAciHDNFDRS/EcogAAAAAAACJRIJ1t5dCX6TtaCf3U6a0LS+LWb6bPOsAnDNZ9lW/lI30iAAAAAFJAzVEneUSuUMn/OGx5b2HgA8uU5jd1viYmsXDoI45LfhjkjTFUr4k9qk2SLSeVvkaKmMusP7pKY20L7A4QZcd+DljwB2JeAgAAAAFqVxcYJCbsiMANpADZ3Ut4g9r+KcYB1bzNYrxzRk805wAAAAAA/////wGAuwAAAAAAACJRIGQKd305Kll9wtYBwESSzPsZLk44kBHn980PUhl2GgSfAAAAAGiA9wJyfQIAAAABeuIYQtwAOYamNvYXGb1mcDWheQk9vOfxSc/4P88St9wAAAAAAP////8CYAkAAAAAAAAWABRb4SYk0IorQkCV18ByIcM0UNFL8bCaAAAAAAAAIlEgnW3l0JfpO1oJ/dTprQtL4tZvps86wCcM1n2Vb+UjfSIAAAAAekBsLYWDGgGB2llc2p9EhJ3uSGJH6K689a15Je3/Bu0iurdiyvOBK6JewmJwhPO2AGVpYqItoorhVFErVgHQETUU";
-
-const gasEstimate = 119597;
 
 (async () => {
   const spinner = ora("Starting transaction signing process").start();
@@ -42,24 +71,19 @@ const gasEstimate = 119597;
       throw new Error(`No RPC endpoint found for chain ${babylonChainId}`);
     }
 
-    const client = await SigningStargateClient.connectWithSigner(
-      endpoint,
-      wallet,
-      {
-        registry: createBbnRegistry(),
-      }
-    );
+    const client = await SigningStargateClient.connectWithSigner(endpoint, wallet, {
+      registry: createBbnRegistry(),
+    });
     spinner.succeed("Connected to Babylon network");
 
     spinner.start("Processing transaction message");
     const messageBuffer = Buffer.from(message, "base64");
 
     // Decode the message
-    const decodedMessage =
-      btcstakingtx.MsgCreateBTCDelegation.decode(messageBuffer);
+    const decodedMessage = btcstakingtx.MsgCreateBTCDelegation.decode(messageBuffer);
     spinner.succeed("Message decoded successfully");
 
-    const gasWanted = Math.ceil(gasEstimate * 1.5);
+    const gasWanted = Math.ceil(gasEstimate * gasPriceMultiplier);
     const fee: StdFee = {
       amount: [{ denom: "ubbn", amount: (gasWanted * 0.002).toFixed(0) }],
       gas: gasWanted.toString(),
@@ -77,7 +101,7 @@ const gasEstimate = 119597;
       firstAccount.address,
       [txMessage],
       fee,
-      `estimate transaction fee for ${txMessage.typeUrl}`
+      `estimate transaction fee for ${txMessage.typeUrl}`,
     );
 
     spinner.succeed("Transaction broadcasted successfully");
@@ -87,9 +111,9 @@ const gasEstimate = 119597;
       gasUsed: tx.gasUsed,
       gasWanted: tx.gasWanted,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     spinner.fail("Transaction signing process failed");
-    console.error("\nError details:", error);
-    throw error;
+    console.error("\nError details:", error instanceof Error ? error.message : String(error));
+    process.exit(1);
   }
 })();
