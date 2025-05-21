@@ -146,6 +146,7 @@ class StakingApiClient {
   constructor(baseURL: string = apiBaseUrl) {
     this.client = axios.create({
       baseURL,
+      timeout: 30000, // 30 second timeout
     });
   }
 

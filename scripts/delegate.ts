@@ -155,9 +155,9 @@ const delegate = async () => {
       spinner.succeed(`Resuming process for transaction: ${txid}`);
     } else {
       // Normal flow - create a new staking transaction
-      spinner.text = "Building staking transaction";
       spinner.info(`Parameters: ${JSON.stringify(params)}`);
 
+      spinner.start("Building staking transaction");
       const response = await stakingApiClient.buildStakingTransaction({
         ...params,
         public_key: Buffer.from(keyPair.publicKey).toString("hex"),
