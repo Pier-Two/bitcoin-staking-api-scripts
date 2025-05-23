@@ -21,6 +21,7 @@ cp .env.example .env
 - `pnpm sign-psbt` - Sign a Bitcoin PSBT
 - `pnpm staking-status` - Check the status of a staking transaction
 - `pnpm unbond` - Run the unbonding script
+- `pnpm withdraw` - Run the withdrawal script
 - `pnpm lint:deps` - Check for unused dependencies
 - `pnpm check:missing` - Check for missing dependencies
 
@@ -105,6 +106,25 @@ pnpm unbond --txid abc123def456 --verbose
 
 # Use short flags
 pnpm unbond -t abc123def456 -v
+```
+
+### Withdraw
+
+```bash
+# Show help
+pnpm withdraw --help
+
+# Withdraw from early unbonded stake (default)
+pnpm withdraw --txid abc123def456
+
+# Withdraw from timelock expired stake
+pnpm withdraw --txid abc123def456 --type timelock_expired
+
+# Show verbose output
+pnpm withdraw --txid abc123def456 --verbose
+
+# Use short flags
+pnpm withdraw -t abc123def456 -y early_unbonded -v
 ```
 
 ### Staking Status

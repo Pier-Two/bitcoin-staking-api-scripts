@@ -31,6 +31,18 @@ export interface StakingTransaction {
 }
 
 /**
+ * Represents the details of an unbonding transaction
+ */
+export interface UnbondingTransaction {
+  /** The transaction ID of the unbonding transaction */
+  txid: string;
+  /** Whether the transaction has been confirmed on the blockchain */
+  confirmed: boolean;
+  /** Whether the transaction has been broadcasted to the network */
+  broadcasted: boolean;
+}
+
+/**
  * Represents the complete staking status response
  */
 export interface StakingStatusResponse {
@@ -41,6 +53,8 @@ export interface StakingStatusResponse {
     status_explanation: string;
     /** Details about the staking transaction */
     staking_transaction: StakingTransaction;
+    /** Details about the unbonding transaction (if any) */
+    unbonding_transaction?: UnbondingTransaction;
   };
 }
 
@@ -135,6 +149,41 @@ export interface SubmitUnbondingTransactionResponse {
 export interface SubmitUnbondingTransactionRequest {
   staking_tx_id: string;
   signed_unbonding_tx: string;
+}
+
+/**
+ * Build withdrawal transaction response
+ */
+export interface BuildWithdrawalTransactionResponse {
+  withdrawal_psbt: string;
+  instructions: string;
+  staking_param_version: number;
+  fee_rate: number;
+}
+
+/**
+ * Build withdrawal transaction request
+ */
+export interface BuildWithdrawalTransactionRequest {
+  staking_tx_id: string;
+  withdrawal_type: "early_unbonded" | "timelock_expired" | "slashing";
+}
+
+/**
+ * Submit withdrawal transaction response
+ */
+export interface SubmitWithdrawalTransactionResponse {
+  withdrawalTxId: string;
+  message: string;
+}
+
+/**
+ * Submit withdrawal transaction request
+ */
+export interface SubmitWithdrawalTransactionRequest {
+  staking_tx_id: string;
+  signed_withdrawal_tx: string;
+  withdrawal_type: "early_unbonded" | "timelock_expired" | "slashing";
 }
 
 /**
@@ -233,6 +282,36 @@ class StakingApiClient {
   async getStakingStatus(txid: string): Promise<StakingStatusResponse> {
     const response = await this.client.get<StakingStatusResponse>(
       `/bitcoin/staking-status/${txid}`,
+    );
+    return response.data;
+  }
+
+  /**
+   * Build a withdrawal transaction
+   * @param params The parameters for building the withdrawal transaction
+   * @returns A promise resolving to the withdrawal transaction
+   */
+  async buildWithdrawalTransaction(
+    params: BuildWithdrawalTransactionRequest,
+  ): Promise<ApiResponse<BuildWithdrawalTransactionResponse>> {
+    const response = await this.client.post<ApiResponse<BuildWithdrawalTransactionResponse>>(
+      "/bitcoin/build-withdrawal-transaction",
+      params,
+    );
+    return response.data;
+  }
+
+  /**
+   * Submit a withdrawal transaction
+   * @param params The parameters for submitting the withdrawal transaction
+   * @returns A promise resolving to the submission response
+   */
+  async submitWithdrawalTransaction(
+    params: SubmitWithdrawalTransactionRequest,
+  ): Promise<ApiResponse<SubmitWithdrawalTransactionResponse>> {
+    const response = await this.client.post<ApiResponse<SubmitWithdrawalTransactionResponse>>(
+      "/bitcoin/submit-withdrawal-transaction",
+      params,
     );
     return response.data;
   }
