@@ -1,13 +1,18 @@
 import { signPsbt } from "./helpers/sign-psbt";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork } from "./helpers/config";
-import { stakingApiClient } from "./api/staking-api-client";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import ora from "ora";
 import { AxiosError } from "axios";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
+import { Api } from "./generated/api";
+import { apiBaseUrl } from "./helpers/config";
 
+// Initialize the API client
+const api = new Api({
+  baseUrl: apiBaseUrl,
+});
 interface Arguments {
   txid: string;
   verbose?: boolean;
@@ -55,7 +60,7 @@ async function unbondWithSigning() {
 
     // Step 1: Get the unbonding PSBT from the API
     spinner.text = "Building unbonding transaction...";
-    const buildResponse = await stakingApiClient.buildUnbondingTransaction({
+    const buildResponse = await api.bitcoin.buildUnbondingTransaction({
       stakingTxId: STAKING_TX_ID,
     });
 
@@ -66,7 +71,7 @@ async function unbondWithSigning() {
     }
 
     // Extract data from the response
-    const { unbondingPsbt, instructions, stakingParamVersion } = buildResponse.data;
+    const { unbondingPsbt, instructions, stakingParamVersion } = buildResponse.data.data;
 
     if (!unbondingPsbt) {
       throw new Error("No unbondingPsbt received from API");
@@ -108,9 +113,9 @@ async function unbondWithSigning() {
       );
     }
 
-    const submitResponse = await stakingApiClient.submitUnbondingTransaction({
-      staking_tx_id: STAKING_TX_ID,
-      signed_unbonding_tx: signedTransactionHex,
+    const submitResponse = await api.bitcoin.submitUnbondingTransaction({
+      stakingTxId: STAKING_TX_ID,
+      signedUnbondingTx: signedTransactionHex,
     });
 
     spinner.succeed("Unbonding transaction has been processed successfully");

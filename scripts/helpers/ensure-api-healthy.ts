@@ -1,5 +1,11 @@
 import ora from "ora";
-import { stakingApiClient } from "../api/staking-api-client";
+import { Api } from "../generated/api";
+import { apiBaseUrl } from "./config";
+
+// Initialize the API client
+const api = new Api({
+  baseUrl: apiBaseUrl,
+});
 
 /**
  * Ensure the API server is running and healthy before proceeding with script execution
@@ -7,9 +13,12 @@ import { stakingApiClient } from "../api/staking-api-client";
  */
 export const ensureApiHealthy = async (): Promise<void> => {
   const spinner = ora("Checking API server health").start();
-  
+
   try {
-    await stakingApiClient.checkHealth();
+    await api.request({
+      path: "/health",
+      method: "GET",
+    });
     spinner.succeed("API server is healthy");
   } catch (error) {
     spinner.fail("API server health check failed");

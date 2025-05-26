@@ -1,13 +1,18 @@
 import { signPsbt } from "./helpers/sign-psbt";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork } from "./helpers/config";
-import { stakingApiClient } from "./api/staking-api-client";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import ora from "ora";
 import { AxiosError } from "axios";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
+import { Api } from "./generated/api";
+import { apiBaseUrl } from "./helpers/config";
 
+// Initialize the API client
+const api = new Api({
+  baseUrl: apiBaseUrl,
+});
 interface Arguments {
   txid: string;
   type: "early_unbonded" | "timelock_expired" | "slashing";
@@ -64,7 +69,7 @@ async function withdrawWithSigning() {
 
     // First, check the staking status
     spinner.text = "Checking staking status...";
-    const statusResponse = await stakingApiClient.getStakingStatus(STAKING_TX_ID);
+    const statusResponse = await api.bitcoin.getStakingStatus(STAKING_TX_ID);
 
     if (verbose) {
       spinner.info("Current staking status:");
@@ -73,7 +78,7 @@ async function withdrawWithSigning() {
     }
 
     // Validate withdrawal eligibility based on type
-    const status = statusResponse.data;
+    const status = statusResponse.data.data;
     switch (WITHDRAWAL_TYPE) {
       case "early_unbonded":
         if (!status.unbondingTransaction?.confirmed) {
@@ -91,9 +96,9 @@ async function withdrawWithSigning() {
 
     // Step 1: Build the withdrawal PSBT from the API
     spinner.text = "Building withdrawal transaction...";
-    const buildResponse = await stakingApiClient.buildWithdrawalTransaction({
-      staking_tx_id: STAKING_TX_ID,
-      withdrawal_type: WITHDRAWAL_TYPE,
+    const buildResponse = await api.bitcoin.buildWithdrawalTransaction({
+      stakingTxId: STAKING_TX_ID,
+      withdrawalType: WITHDRAWAL_TYPE,
     });
 
     if (verbose) {
@@ -103,24 +108,24 @@ async function withdrawWithSigning() {
     }
 
     // Extract data from the response
-    const { withdrawal_psbt, instructions, staking_param_version, fee_rate } = buildResponse.data;
+    const { withdrawalPsbt, instructions, stakingParamVersion, feeRate } = buildResponse.data.data;
 
-    if (!withdrawal_psbt) {
-      throw new Error("No withdrawal_psbt received from API");
+    if (!withdrawalPsbt) {
+      throw new Error("No withdrawalPsbt received from API");
     }
 
     if (verbose) {
-      spinner.info(`Received withdrawal PSBT: ${withdrawal_psbt.substring(0, 50)}...`);
+      spinner.info(`Received withdrawal PSBT: ${withdrawalPsbt.substring(0, 50)}...`);
       spinner.info(`Instructions: ${instructions}`);
-      spinner.info(`Staking Parameter Version: ${staking_param_version}`);
-      spinner.info(`Fee Rate: ${fee_rate} sat/vB`);
+      spinner.info(`Staking Parameter Version: ${stakingParamVersion}`);
+      spinner.info(`Fee Rate: ${feeRate} sat/vB`);
       spinner.start("Signing PSBT with staker's private key");
     } else {
       spinner.text = "Signing PSBT with staker's private key";
     }
 
     // Step 2: Sign the PSBT with the staker's private key
-    const signedPsbt = await signPsbt(withdrawal_psbt, keyPair, bitcoinNetwork);
+    const signedPsbt = await signPsbt(withdrawalPsbt, keyPair, bitcoinNetwork);
 
     const signedTransactionHex = signedPsbt.extractTransaction().toHex();
 
@@ -138,9 +143,9 @@ async function withdrawWithSigning() {
         "Submitting payload:",
         JSON.stringify(
           {
-            staking_tx_id: STAKING_TX_ID,
-            signed_withdrawal_tx: signedTransactionHex,
-            withdrawal_type: WITHDRAWAL_TYPE,
+            stakingTxId: STAKING_TX_ID,
+            signedWithdrawalTx: signedTransactionHex,
+            withdrawalType: WITHDRAWAL_TYPE,
           },
           null,
           2,
@@ -148,10 +153,10 @@ async function withdrawWithSigning() {
       );
     }
 
-    const submitResponse = await stakingApiClient.submitWithdrawalTransaction({
-      staking_tx_id: STAKING_TX_ID,
-      signed_withdrawal_tx: signedTransactionHex,
-      withdrawal_type: WITHDRAWAL_TYPE,
+    const submitResponse = await api.bitcoin.submitWithdrawalTransaction({
+      stakingTxId: STAKING_TX_ID,
+      signedWithdrawalTx: signedTransactionHex,
+      withdrawalType: WITHDRAWAL_TYPE,
     });
 
     spinner.succeed("Withdrawal transaction has been broadcasted successfully");
@@ -164,7 +169,7 @@ async function withdrawWithSigning() {
     console.log("\n✅ Withdrawal Details:");
     console.log(`- Staking TX ID: ${STAKING_TX_ID}`);
     console.log(`- Withdrawal Type: ${WITHDRAWAL_TYPE}`);
-    console.log(`- Withdrawal TX ID: ${submitResponse.data.withdrawalTxId}`);
+    console.log(`- Withdrawal TX ID: ${submitResponse.data.data.withdrawalTxId}`);
     console.log(`- Message: ${submitResponse.data.message}`);
 
     return submitResponse;

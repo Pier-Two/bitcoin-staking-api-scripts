@@ -1,8 +1,14 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { stakingApiClient } from "./api/staking-api-client";
 import { AxiosError } from "axios";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
+import { Api } from "./generated/api";
+import { apiBaseUrl } from "./helpers/config";
+
+// Initialize the API client
+const api = new Api({
+  baseUrl: apiBaseUrl,
+});
 
 interface Args {
   txid: string;
@@ -32,15 +38,15 @@ async function main() {
 
   try {
     // Get staking status
-    const response = await stakingApiClient.getStakingStatus(argv.txid);
+    const response = await api.bitcoin.getStakingStatus(argv.txid);
 
     // Format output
     if (argv.verbose) {
       console.log(JSON.stringify(response, null, 2));
     } else {
       // Simplified output
-      const { status, statusExplanation } = response.data;
-      const { confirmed, depth, broadcasted } = response.data.stakingTransaction;
+      const { status, statusExplanation } = response.data.data;
+      const { confirmed, depth, broadcasted } = response.data.data.stakingTransaction;
 
       console.log(
         JSON.stringify(
