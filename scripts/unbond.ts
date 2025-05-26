@@ -56,7 +56,7 @@ async function unbondWithSigning() {
     // Step 1: Get the unbonding PSBT from the API
     spinner.text = "Building unbonding transaction...";
     const buildResponse = await stakingApiClient.buildUnbondingTransaction({
-      staking_tx_id: STAKING_TX_ID,
+      stakingTxId: STAKING_TX_ID,
     });
 
     if (verbose) {
@@ -66,23 +66,23 @@ async function unbondWithSigning() {
     }
 
     // Extract data from the response
-    const { unbonding_psbt, instructions, staking_param_version } = buildResponse.data;
+    const { unbondingPsbt, instructions, stakingParamVersion } = buildResponse.data;
 
-    if (!unbonding_psbt) {
-      throw new Error("No unbonding_psbt received from API");
+    if (!unbondingPsbt) {
+      throw new Error("No unbondingPsbt received from API");
     }
 
     if (verbose) {
-      spinner.info(`Received unbonding PSBT: ${unbonding_psbt.substring(0, 50)}...`);
+      spinner.info(`Received unbonding PSBT: ${unbondingPsbt.substring(0, 50)}...`);
       spinner.info(`Instructions: ${instructions}`);
-      spinner.info(`Staking Parameter Version: ${staking_param_version}`);
+      spinner.info(`Staking Parameter Version: ${stakingParamVersion}`);
       spinner.start("Signing PSBT with staker's private key");
     } else {
       spinner.text = "Signing PSBT with staker's private key";
     }
 
     // Step 2: Sign the PSBT with the staker's private key
-    const signedPsbt = await signPsbt(unbonding_psbt, keyPair, bitcoinNetwork);
+    const signedPsbt = await signPsbt(unbondingPsbt, keyPair, bitcoinNetwork);
 
     const signedTransactionHex = signedPsbt.extractTransaction().toHex();
 

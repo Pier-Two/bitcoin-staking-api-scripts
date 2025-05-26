@@ -118,7 +118,7 @@ To resume later, run:
   try {
     while (true) {
       const status = await stakingApiClient.getStakingStatus(txid);
-      const depth = status.data.staking_transaction.depth;
+      const depth = status.data.stakingTransaction.depth;
 
       spinner.text = `Waiting for confirmations (${depth}/${requiredConfirmations}) - Status: ${status.data.status}`;
 
@@ -250,8 +250,8 @@ const delegate = async () => {
       finalStatus = await waitForConfirmations(txid, requiredConfirmations, argv.pollInterval!);
       console.log("\nFinal staking status:", {
         status: finalStatus.data.status,
-        explanation: finalStatus.data.status_explanation,
-        confirmations: finalStatus.data.staking_transaction.depth,
+        explanation: finalStatus.data.statusExplanation,
+        confirmations: finalStatus.data.stakingTransaction.depth,
       });
     } else {
       spinner.info("Skipping confirmation wait");
@@ -269,8 +269,8 @@ const delegate = async () => {
     spinner.text = "Getting delegation payloads";
 
     const delegationPayloads = await stakingApiClient.getDelegationPayloads({
-      staking_tx_id: txid,
-      babylon_address: firstAccount.address,
+      stakingTxId: txid,
+      babylonAddress: firstAccount.address,
     });
 
     spinner.text = "Signing delegation payloads";
@@ -294,11 +294,11 @@ const delegate = async () => {
 
     spinner.text = "Building registration transaction";
     const registrationTransaction = await stakingApiClient.buildRegistrationTransaction({
-      staking_tx_id: txid,
-      signed_payloads: {
-        slashing_psbt_hex: signedSlashingPsbt.toHex(),
-        unbonding_slashing_psbt_hex: signedUnbondingSlashingPsbt.toHex(),
-        babylon_address: signedBabylonAddress,
+      stakingTxId: txid,
+      signedPayloads: {
+        slashingPsbtHex: signedSlashingPsbt.toHex(),
+        unbondingSlashingPsbtHex: signedUnbondingSlashingPsbt.toHex(),
+        babylonAddress: signedBabylonAddress,
       },
     });
 
@@ -316,7 +316,7 @@ const delegate = async () => {
 
     const decodedMessage = btcstakingtx.MsgCreateBTCDelegation.decode(messageBuffer);
 
-    const gasWanted = Math.ceil(registrationTransaction.data.gas_estimate * 1.5);
+    const gasWanted = Math.ceil(registrationTransaction.data.gasEstimate * 1.5);
     const fee: StdFee = {
       amount: [{ denom: "ubbn", amount: (gasWanted * 0.002).toFixed(0) }],
       gas: gasWanted.toString(),

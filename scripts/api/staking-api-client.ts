@@ -50,11 +50,11 @@ export interface StakingStatusResponse {
     /** The current status of the staking process */
     status: StakingStatus;
     /** A human-readable explanation of the current status */
-    status_explanation: string;
+    statusExplanation: string;
     /** Details about the staking transaction */
-    staking_transaction: StakingTransaction;
+    stakingTransaction: StakingTransaction;
     /** Details about the unbonding transaction (if any) */
-    unbonding_transaction?: UnbondingTransaction;
+    unbondingTransaction?: UnbondingTransaction;
   };
 }
 
@@ -90,8 +90,8 @@ export interface DelegationPayloadsResponse {
  * Delegation payloads request
  */
 export interface DelegationPayloadsRequest {
-  staking_tx_id: string;
-  babylon_address: string;
+  stakingTxId: string;
+  babylonAddress: string;
 }
 
 /**
@@ -99,40 +99,40 @@ export interface DelegationPayloadsRequest {
  */
 export interface BuildRegistrationTransactionResponse {
   transaction: string;
-  gas_estimate: number;
+  gasEstimate: number;
 }
 
 /**
  * Signed payloads request data
  */
 export interface SignedPayloads {
-  slashing_psbt_hex: string;
-  unbonding_slashing_psbt_hex: string;
-  babylon_address: string;
+  slashingPsbtHex: string;
+  unbondingSlashingPsbtHex: string;
+  babylonAddress: string;
 }
 
 /**
  * Build registration transaction request
  */
 export interface BuildRegistrationTransactionRequest {
-  staking_tx_id: string;
-  signed_payloads: SignedPayloads;
+  stakingTxId: string;
+  signedPayloads: SignedPayloads;
 }
 
 /**
  * Build unbonding transaction response
  */
 export interface BuildUnbondingTransactionResponse {
-  unbonding_psbt: string;
+  unbondingPsbt: string;
   instructions: string;
-  staking_param_version: string;
+  stakingParamVersion: string;
 }
 
 /**
  * Build unbonding transaction request
  */
 export interface BuildUnbondingTransactionRequest {
-  staking_tx_id: string;
+  stakingTxId: string;
 }
 
 /**
@@ -240,7 +240,7 @@ class StakingApiClient {
     params: DelegationPayloadsRequest,
   ): Promise<ApiResponse<DelegationPayloadsResponse>> {
     const response = await this.client.post<ApiResponse<DelegationPayloadsResponse>>(
-      "/bitcoin/delegation-payloads",
+      "/bitcoin/get-delegation-payloads",
       params,
     );
     return response.data;

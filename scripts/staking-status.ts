@@ -39,15 +39,15 @@ async function main() {
       console.log(JSON.stringify(response, null, 2));
     } else {
       // Simplified output
-      const { status, status_explanation } = response.data;
-      const { confirmed, depth, broadcasted } = response.data.staking_transaction;
+      const { status, statusExplanation } = response.data;
+      const { confirmed, depth, broadcasted } = response.data.stakingTransaction;
 
       console.log(
         JSON.stringify(
           {
             txid: argv.txid,
             status,
-            status_explanation,
+            statusExplanation,
             confirmed,
             confirmations: depth,
             broadcasted,

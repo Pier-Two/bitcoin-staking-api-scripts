@@ -76,12 +76,12 @@ async function withdrawWithSigning() {
     const status = statusResponse.data;
     switch (WITHDRAWAL_TYPE) {
       case "early_unbonded":
-        if (!status.unbonding_transaction?.confirmed) {
+        if (!status.unbondingTransaction?.confirmed) {
           throw new Error("Early unbonded withdrawal requires a confirmed unbonding transaction");
         }
         break;
       case "timelock_expired":
-        if (!status.staking_transaction.confirmed) {
+        if (!status.stakingTransaction.confirmed) {
           throw new Error("Timelock expired withdrawal requires a confirmed staking transaction");
         }
         break;
