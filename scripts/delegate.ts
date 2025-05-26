@@ -12,14 +12,17 @@ import { signMessage } from "./helpers/sign-message";
 import { broadcastTx } from "./helpers/broadcast-tx";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
-import { stakingApiClient, StakingStatusResponse } from "./api/staking-api-client";
+import {
+  stakingApiClient,
+  StakingStatusResponse,
+  StakingParamsResponse,
+} from "./api/staking-api-client";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 
 interface Arguments {
   amount: number;
   timeLock: number;
   autoFund: boolean;
-  requiredConfirmations?: number;
   skipConfirmationWait?: boolean;
   pollInterval?: number;
   txid?: string;
@@ -46,12 +49,6 @@ const argv = yargs(hideBin(process.argv))
       type: "boolean",
       default: true,
     },
-    requiredConfirmations: {
-      alias: "c",
-      describe: "Required confirmations before proceeding with delegation",
-      type: "number",
-      default: 10,
-    },
     skipConfirmationWait: {
       alias: "s",
       describe: "Skip waiting for confirmations",
@@ -75,16 +72,15 @@ const argv = yargs(hideBin(process.argv))
     "$0 --amount 100000 --timeLock 5000",
     "Delegate 100,000 satoshis with a 5000 block timelock",
   )
-  .example("$0 -a 100000 -t 5000 -c 1", "Proceed after 1 confirmation")
   .example("$0 --skipConfirmationWait", "Skip waiting for confirmations")
   .example("$0 --txid abc123def456", "Resume from waiting for confirmations")
   .help()
   .parseSync() as Arguments;
 
 const params = {
-  amount_satoshi: argv.amount,
-  time_lock: argv.timeLock,
-  auto_fund: argv.autoFund,
+  amountSatoshi: argv.amount,
+  timeLock: argv.timeLock,
+  autoFund: argv.autoFund,
 };
 
 /**
@@ -99,11 +95,14 @@ const waitForConfirmations = async (
   requiredConfirmations: number,
   pollIntervalMs: number,
 ): Promise<StakingStatusResponse> => {
-  const spinner = ora("Waiting for transaction confirmations").start();
+  const spinner = ora(`Waiting for ${requiredConfirmations} confirmations...`).start();
 
   // Add message about cancellation and resuming
   spinner.info(`Press Ctrl+C to cancel. You can resume later with:
   pnpm delegate --txid ${txid}`);
+
+  // Restart the spinner after the info message
+  spinner.start(`Waiting for ${requiredConfirmations} confirmations...`);
 
   // Register SIGINT handler for clean exit
   const sigintHandler = () => {
@@ -149,6 +148,65 @@ const delegate = async () => {
     // Get key pair using helper
     const keyPair = getKeyPair(bitcoinNetwork);
 
+    // Fetch staking parameters to get actual requirements and validate inputs
+    let requiredConfirmations = 10; // Default fallback
+    let stakingParams: StakingParamsResponse["params"] | undefined;
+    try {
+      spinner.text = "Fetching staking parameters";
+      const response = await stakingApiClient.getStakingParams();
+      stakingParams = response.data.params;
+      requiredConfirmations = stakingParams.confirmationDepth;
+
+      // Validate amount
+      if (params.amountSatoshi < stakingParams.minStakingValueSat) {
+        throw new Error(
+          `Amount ${params.amountSatoshi} is below minimum staking amount of ${stakingParams.minStakingValueSat} satoshis`,
+        );
+      }
+      if (params.amountSatoshi > stakingParams.maxStakingValueSat) {
+        throw new Error(
+          `Amount ${params.amountSatoshi} exceeds maximum staking amount of ${stakingParams.maxStakingValueSat} satoshis`,
+        );
+      }
+
+      // Validate timelock
+      if (params.timeLock < stakingParams.minStakingTimeBlocks) {
+        throw new Error(
+          `Time lock ${params.timeLock} is below minimum of ${stakingParams.minStakingTimeBlocks} blocks`,
+        );
+      }
+      if (params.timeLock > stakingParams.maxStakingTimeBlocks) {
+        throw new Error(
+          `Time lock ${params.timeLock} exceeds maximum of ${stakingParams.maxStakingTimeBlocks} blocks`,
+        );
+      }
+
+      // Check if staking is open
+      if (!stakingParams.isStakingOpen) {
+        throw new Error("Staking is currently closed on the network");
+      }
+
+      spinner.succeed(`Validated staking parameters:`);
+      console.log(
+        `  - Amount: ${params.amountSatoshi} satoshis (min: ${stakingParams.minStakingValueSat}, max: ${stakingParams.maxStakingValueSat})`,
+      );
+      console.log(
+        `  - Time lock: ${params.timeLock} blocks (min: ${stakingParams.minStakingTimeBlocks}, max: ${stakingParams.maxStakingTimeBlocks})`,
+      );
+      console.log(`  - Required confirmations: ${requiredConfirmations}`);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.message.includes("Amount") ||
+          error.message.includes("Time lock") ||
+          error.message.includes("Staking is"))
+      ) {
+        spinner.fail(error.message);
+        process.exit(1);
+      }
+      spinner.warn("Failed to fetch staking parameters, using defaults");
+    }
+
     // Variables that will be used in different stages
     let txid: string;
     let finalStatus: StakingStatusResponse | undefined;
@@ -164,29 +222,32 @@ const delegate = async () => {
       spinner.start("Building staking transaction");
       const response = await stakingApiClient.buildStakingTransaction({
         ...params,
-        public_key: Buffer.from(keyPair.publicKey).toString("hex"),
-        staking_address: payments.p2wpkh({
+        publicKey: Buffer.from(keyPair.publicKey).toString("hex"),
+        stakingAddress: payments.p2wpkh({
           pubkey: Buffer.from(keyPair.publicKey),
           network: bitcoinNetwork,
         }).address!,
       });
 
       spinner.text = "Signing transaction";
-      const signedPsbt = await signPsbt(response.data.unsigned_staking_tx, keyPair, bitcoinNetwork);
+      const signedPsbt = await signPsbt(response.data.unsignedStakingTx, keyPair, bitcoinNetwork);
 
       spinner.text = "Broadcasting transaction";
       txid = await broadcastTx(signedPsbt.extractTransaction().toHex());
       spinner.succeed(`Transaction broadcasted with txid: ${txid}`);
+
+      // Note: response also contains stakingTxId which should match our calculated txid
+      if (response.data.stakingTxId !== txid) {
+        spinner.warn(
+          `Warning: Calculated txid differs from API response: ${response.data.stakingTxId}`,
+        );
+      }
     }
 
     // Handle confirmations stage if not skipped
     if (!argv.skipConfirmationWait) {
       // Wait for confirmations
-      finalStatus = await waitForConfirmations(
-        txid,
-        argv.requiredConfirmations!,
-        argv.pollInterval!,
-      );
+      finalStatus = await waitForConfirmations(txid, requiredConfirmations, argv.pollInterval!);
       console.log("\nFinal staking status:", {
         status: finalStatus.data.status,
         explanation: finalStatus.data.status_explanation,

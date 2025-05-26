@@ -62,18 +62,19 @@ export interface StakingStatusResponse {
  * Build staking transaction response
  */
 export interface BuildStakingTransactionResponse {
-  unsigned_staking_tx: string;
+  unsignedStakingTx: string;
+  stakingTxId: string;
 }
 
 /**
  * Build staking transaction request
  */
 export interface BuildStakingTransactionRequest {
-  public_key: string;
-  staking_address: string;
-  amount_satoshi: number;
-  time_lock: number;
-  auto_fund: boolean;
+  publicKey: string;
+  stakingAddress: string;
+  amountSatoshi: number;
+  timeLock: number;
+  autoFund: boolean;
 }
 
 /**
@@ -184,6 +185,22 @@ export interface SubmitWithdrawalTransactionRequest {
   staking_tx_id: string;
   signed_withdrawal_tx: string;
   withdrawal_type: "early_unbonded" | "timelock_expired" | "slashing";
+}
+
+/**
+ * Staking parameters response
+ */
+export interface StakingParamsResponse {
+  params: {
+    minStakingValueSat: number;
+    maxStakingValueSat: number;
+    minStakingTimeBlocks: number;
+    maxStakingTimeBlocks: number;
+    unbondingTime: number;
+    confirmationDepth: number;
+    version: number;
+    isStakingOpen: boolean;
+  };
 }
 
 /**
@@ -313,6 +330,16 @@ class StakingApiClient {
       "/bitcoin/submit-withdrawal-transaction",
       params,
     );
+    return response.data;
+  }
+
+  /**
+   * Get current staking parameters
+   * @returns A promise resolving to the staking parameters
+   */
+  async getStakingParams(): Promise<ApiResponse<StakingParamsResponse>> {
+    const response =
+      await this.client.get<ApiResponse<StakingParamsResponse>>("/bitcoin/staking-params");
     return response.data;
   }
 
