@@ -9,6 +9,7 @@
     "sign-message": "node -r @swc-node/register sign-message.ts",
     "sign-psbt": "node -r @swc-node/register sign-psbt.ts",
     "staking-status": "node -r @swc-node/register staking-status.ts",
+    "staking-details": "node -r @swc-node/register staking-details.ts",
     "unbond": "node -r @swc-node/register unbond.ts",
     "withdraw": "node -r @swc-node/register withdraw.ts",
     "lint:deps": "knip",

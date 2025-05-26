@@ -872,6 +872,106 @@ export interface GetStakingParamsResponseDto {
   params: StakingParamsDto;
 }
 
+export interface StakingDetailDto {
+  /**
+   * The staking transaction ID
+   * @example "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
+   */
+  stakingTxId: string;
+  /**
+   * Amount staked in satoshis
+   * @example 100000
+   */
+  amountSatoshi: number;
+  /**
+   * Time lock in blocks
+   * @example 10000
+   */
+  timeLock: number;
+  /**
+   * Current status of the staking
+   * @example "registration-transaction-confirmed"
+   */
+  status: string;
+  /**
+   * Human-readable description of the current status
+   * @example "The registration transaction has been broadcasted and confirmed, your staking is now active"
+   */
+  statusDescription: string;
+  /**
+   * Whether the staking is registered on Babylon
+   * @example true
+   */
+  isRegistered: boolean;
+  /**
+   * Bitcoin staking address
+   * @example "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+   */
+  stakingAddress: string;
+  /**
+   * Babylon address associated with this stake
+   * @example "bbn1..."
+   */
+  babylonAddress?: string;
+  /**
+   * Public key of the finality provider
+   * @example "02abc..."
+   */
+  finalityProviderBtcPk: string;
+  /**
+   * Unbonding transaction ID if unbonding was initiated
+   * @example "abc123..."
+   */
+  unbondingTxId?: string;
+  /**
+   * Withdrawal transaction ID if withdrawal was completed
+   * @example "def456..."
+   */
+  withdrawalTxId?: string;
+  /**
+   * When the staking was created
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  createdAt: string;
+  /**
+   * When the staking was last updated
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  updatedAt: string;
+}
+
+export interface GetStakingDetailsByAddressResponseDto {
+  /**
+   * Bitcoin address
+   * @example "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
+   */
+  btcAddress: string;
+  /** List of staking details for the address */
+  stakingDetails: StakingDetailDto[];
+  /**
+   * Total amount staked across all transactions in satoshis
+   * @example 500000
+   */
+  totalStaked: number;
+  /**
+   * Total amount currently actively staked in satoshis
+   * @example 300000
+   */
+  totalActiveStaked: number;
+  /**
+   * Total number of staking transactions
+   * @example 5
+   */
+  stakingDetailsCount: number;
+  /**
+   * Number of active stakes
+   * @example 3
+   */
+  activeStakesCount: number;
+}
+
 export interface WebsiteDataPrices {
   solPrice: number;
   ethPrice: number;
@@ -2257,6 +2357,26 @@ export class Api<
         any
       >({
         path: `/bitcoin/staking-params`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Get all staking details for a Bitcoin address
+     *
+     * @tags Bitcoin
+     * @name GetStakingDetailsByAddress
+     * @request GET:/bitcoin/staking-details/{address}
+     */
+    getStakingDetailsByAddress: (address: string, params: RequestParams = {}) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: GetStakingDetailsByAddressResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/staking-details/${address}`,
         method: "GET",
         format: "json",
         ...params,

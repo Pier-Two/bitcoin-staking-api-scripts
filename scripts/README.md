@@ -42,7 +42,7 @@ pnpm delegate --amount 100000 --timeLock 5000
 pnpm delegate --skipConfirmationWait
 
 # Use short flags
-pnpm delegate -a 100000 -t 5000 -c 1
+pnpm delegate -a 100000 -t 5000
 
 # Resume a previously interrupted process (from confirmation wait)
 pnpm delegate --txid abc123def456 --resumeFrom confirmations
@@ -143,6 +143,43 @@ pnpm staking-status --txid abc123def456 --verbose
 pnpm staking-status -t abc123def456 -v
 ```
 
+### Staking Details
+
+```bash
+# Show help
+pnpm staking-details --help
+
+# Get staking details for the address from private key (default)
+pnpm staking-details
+
+# Get staking details for a specific Bitcoin address
+pnpm staking-details --address bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq
+
+# Show detailed information with all stakes (using default address)
+pnpm staking-details --verbose
+
+# Output raw JSON response
+pnpm staking-details --json
+
+# Filter by status
+pnpm staking-details --status registration-transaction-confirmed
+pnpm staking-details -s staking-transaction-k-deep
+
+# Show only registered stakes
+pnpm staking-details --registered
+pnpm staking-details -r
+
+# Show only unregistered stakes
+pnpm staking-details --unregistered
+pnpm staking-details -u
+
+# Combine filters (unregistered stakes with specific status)
+pnpm staking-details --unregistered --status staking-transaction-k-deep
+
+# Use short flags with specific address and filters
+pnpm staking-details -a bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq -r -v
+```
+
 ## Development
 
 This project uses:
@@ -165,6 +202,7 @@ This ensures that scripts fail fast if the API is not available, avoiding confus
 ### Dependencies
 
 Some dependencies are marked as ignored in the knip.json file:
+
 - `@swc-node/register` - Used for running TypeScript files directly
 - `@swc/core` - Core SWC engine
 - `typescript` - Used for type checking
@@ -174,6 +212,7 @@ These dependencies are used by the build system but not directly imported in the
 ### Environment Variables
 
 Required environment variables in `.env`:
+
 - `BTC_PRIVATE_KEY_WIF` - Bitcoin private key in WIF format
 - `COSMOS_MNEMONIC` - Cosmos wallet mnemonic
 - `API_BASE_URL` - API base URL (defaults to http://localhost:3000)
