@@ -3,6 +3,7 @@ import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
+import { AxiosError } from "axios";
 import { DirectSecp256k1HdWallet, makeCosmoshubPath } from "@cosmjs/proto-signing";
 import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { createBbnRegistry } from "./helpers/create-bbn-registry";
@@ -351,7 +352,58 @@ const delegate = async () => {
     });
   } catch (error: unknown) {
     spinner.fail("Delegation process failed");
-    console.error("\nError details:", error instanceof Error ? error.message : String(error));
+
+    // Handle different error types
+    if (error instanceof AxiosError) {
+      console.error("\nError details:");
+      if (error.response) {
+        // The request was made and the server responded with a status code
+        // that falls out of the range of 2xx
+        console.error("Status:", error.response.status);
+        console.error("Response:", JSON.stringify(error.response.data, null, 2));
+      } else if (error.request) {
+        // The request was made but no response was received
+        console.error("No response received from server");
+      } else {
+        // Something happened in setting up the request that triggered an Error
+        console.error("Error:", error.message);
+      }
+    } else if (error instanceof Response) {
+      // Handle Response objects from the generated API client
+      console.error("\nAPI Error:");
+      console.error("Status:", error.status);
+      console.error("Status Text:", error.statusText);
+
+      // Try to get the response body
+      error
+        .json()
+        .then((errorBody) => {
+          console.error("Response:", JSON.stringify(errorBody, null, 2));
+          process.exit(1);
+        })
+        .catch(() => {
+          // If we can't parse as JSON, try text
+          error
+            .text()
+            .then((errorText) => {
+              console.error("Response:", errorText);
+              process.exit(1);
+            })
+            .catch(() => {
+              console.error("Could not read response body");
+              process.exit(1);
+            });
+        });
+      return; // Don't exit immediately, wait for async operations
+    } else if (error instanceof Error) {
+      console.error("\nError:", error.message);
+      if (error.stack) {
+        console.error("\nStack trace:", error.stack);
+      }
+    } else {
+      console.error("\nUnknown error:", String(error));
+    }
+
     process.exit(1);
   }
 };
