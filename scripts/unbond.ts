@@ -71,7 +71,7 @@ async function unbondWithSigning() {
     }
 
     // Extract data from the response
-    const { unbondingPsbt, instructions, stakingParamVersion } = buildResponse.data.data;
+    const { unbondingPsbt } = buildResponse.data.data;
 
     if (!unbondingPsbt) {
       throw new Error("No unbondingPsbt received from API");
@@ -79,8 +79,6 @@ async function unbondWithSigning() {
 
     if (verbose) {
       spinner.info(`Received unbonding PSBT: ${unbondingPsbt.substring(0, 50)}...`);
-      spinner.info(`Instructions: ${instructions}`);
-      spinner.info(`Staking Parameter Version: ${stakingParamVersion}`);
       spinner.start("Signing PSBT with staker's private key");
     } else {
       spinner.text = "Signing PSBT with staker's private key";

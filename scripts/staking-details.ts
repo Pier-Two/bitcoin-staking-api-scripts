@@ -3,7 +3,7 @@ import { hideBin } from "yargs/helpers";
 import { AxiosError } from "axios";
 import { payments } from "bitcoinjs-lib";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
-import { Api } from "./generated/api";
+import { Api, StakingDetailDto } from "./generated/api";
 import { apiBaseUrl, bitcoinNetwork } from "./helpers/config";
 import { getKeyPair } from "./helpers/get-key-pair";
 
@@ -19,6 +19,8 @@ interface Args {
   status?: string;
   registered?: boolean;
   unregistered?: boolean;
+  pageSize?: number;
+  allPages: boolean;
 }
 
 async function main() {
@@ -60,6 +62,17 @@ async function main() {
       type: "boolean",
       default: false,
     })
+    .option("pageSize", {
+      alias: "p",
+      description: "Number of results per page (default: 20)",
+      type: "number",
+      default: 20,
+    })
+    .option("allPages", {
+      description: "Fetch all pages of results (default: true)",
+      type: "boolean",
+      default: true,
+    })
     .help()
     .alias("help", "h").argv) as Args;
 
@@ -78,11 +91,77 @@ async function main() {
       console.log(`Using address from private key: ${address}`);
     }
 
-    // Get staking details for the address
-    const response = await api.bitcoin.getStakingDetailsByAddress(address);
+    // Fetch staking details with pagination
+    let allStakingDetails: StakingDetailDto[] = [];
+    let totalStaked = 0;
+    let totalActiveStaked = 0;
+    let stakingDetailsCount = 0;
+    let activeStakesCount = 0;
+    let btcAddress = address;
+    let currentPage = 1;
+    let hasMorePages = true;
 
-    // Apply filters
-    const filteredData = response.data.data;
+    // If not fetching all pages, just get the first page
+    if (!argv.allPages) {
+      const response = await api.bitcoin.getStakingDetailsByAddress(address, {
+        pageSize: argv.pageSize,
+        pageNumber: 1,
+      });
+      allStakingDetails = response.data.data.stakingDetails;
+      totalStaked = response.data.data.totalStaked;
+      totalActiveStaked = response.data.data.totalActiveStaked;
+      stakingDetailsCount = response.data.data.stakingDetailsCount;
+      activeStakesCount = response.data.data.activeStakesCount;
+      btcAddress = response.data.data.btcAddress;
+
+      if (response.data.pagination.totalCount > argv.pageSize!) {
+        console.log(
+          `\n📄 Showing page 1 of ${Math.ceil(response.data.pagination.totalCount / argv.pageSize!)} (${response.data.pagination.totalCount} total stakes)`,
+        );
+        console.log("   Use --allPages=true to fetch all results");
+      }
+    } else {
+      // Fetch all pages
+      while (hasMorePages) {
+        const response = await api.bitcoin.getStakingDetailsByAddress(address, {
+          pageSize: argv.pageSize,
+          pageNumber: currentPage,
+        });
+
+        if (currentPage === 1) {
+          // Store aggregate data from first response
+          totalStaked = response.data.data.totalStaked;
+          totalActiveStaked = response.data.data.totalActiveStaked;
+          stakingDetailsCount = response.data.data.stakingDetailsCount;
+          activeStakesCount = response.data.data.activeStakesCount;
+          btcAddress = response.data.data.btcAddress;
+        }
+
+        allStakingDetails.push(...response.data.data.stakingDetails);
+
+        const totalPages = Math.ceil(response.data.pagination.totalCount / argv.pageSize!);
+
+        if (totalPages > 1 && currentPage === 1) {
+          console.log(`\n📄 Fetching ${totalPages} pages of results...`);
+        }
+
+        if (currentPage < totalPages) {
+          currentPage++;
+        } else {
+          hasMorePages = false;
+        }
+      }
+    }
+
+    // Create the combined data structure
+    const filteredData = {
+      btcAddress,
+      totalStaked,
+      totalActiveStaked,
+      stakingDetailsCount,
+      activeStakesCount,
+      stakingDetails: allStakingDetails,
+    };
     if (argv.status || argv.registered || argv.unregistered) {
       const originalCount = filteredData.stakingDetails.length;
 
@@ -144,8 +223,12 @@ async function main() {
             console.log(`    Withdrawal TX: ${stake.withdrawalTxId}`);
           }
 
-          console.log(`    Created: ${new Date(stake.createdAt).toLocaleString()}`);
-          console.log(`    Updated: ${new Date(stake.updatedAt).toLocaleString()}`);
+          if (stake.createdAt) {
+            console.log(`    Created: ${new Date(stake.createdAt).toLocaleString()}`);
+          }
+          if (stake.updatedAt) {
+            console.log(`    Updated: ${new Date(stake.updatedAt).toLocaleString()}`);
+          }
         });
       } else {
         console.log("\nNo staking transactions found for this address.");
@@ -174,7 +257,7 @@ async function main() {
           Status: stake.status,
           Registered: stake.isRegistered ? "✅" : "❌",
           Timelock: `${stake.timeLock} blocks`,
-          Created: new Date(stake.createdAt).toLocaleDateString(),
+          Created: stake.createdAt ? new Date(stake.createdAt).toLocaleDateString() : "N/A",
         }));
 
         console.table(tableData);
@@ -185,14 +268,8 @@ async function main() {
         );
 
         // If filtering resulted in no matches, show available statuses
-        if (
-          argv.status &&
-          data.stakingDetails.length === 0 &&
-          response.data.data.stakingDetails.length > 0
-        ) {
-          const availableStatuses = [
-            ...new Set(response.data.data.stakingDetails.map((s) => s.status)),
-          ];
+        if (argv.status && data.stakingDetails.length === 0 && allStakingDetails.length > 0) {
+          const availableStatuses = [...new Set(allStakingDetails.map((s) => s.status))];
           console.log("\n📌 Available statuses for filtering:");
           availableStatuses.forEach((status) => console.log(`   - ${status}`));
         }

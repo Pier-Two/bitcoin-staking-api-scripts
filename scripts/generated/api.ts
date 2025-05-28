@@ -510,19 +510,26 @@ export interface GetAddressUtxos {
 }
 
 export interface BuildStakingTransactionResponseDto {
+  /**
+   * The unsigned staking transaction PSBT in hex format
+   * @example "70736274ff01007d020000000125e99b2..."
+   */
   unsignedStakingTx: string;
+  /**
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
   stakingTxId: string;
 }
 
 export interface UtxoDto {
   /**
-   * Transaction ID of the UTXO
-   * @example "txid123..."
+   * Transaction ID
+   * @example "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
    */
   txid: string;
   /**
-   * Output index of the UTXO
-   * @min 0
+   * Output index
    * @example 0
    */
   vout: number;
@@ -559,26 +566,31 @@ export interface BuildStakingTransactionDto {
 }
 
 export interface GetDelegationPayloadsResponseDto {
+  /** The slashing transaction PSBT in hex format that needs to be signed */
   slashingPsbtHex: string;
+  /** The unbonding slashing transaction PSBT in hex format that needs to be signed */
   unbondingSlashingPsbtHex: string;
+  /** The Babylon address that needs to be signed as proof of ownership */
   babylonAddress: string;
 }
 
 export interface GetDelegationPayloadsDto {
   /**
-   * Staking transaction ID
-   * @example "txid123..."
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
   /**
    * Babylon address
-   * @example "bbn..."
+   * @example "bbn1abc123..."
    */
   babylonAddress: string;
 }
 
 export interface BuildRegistrationTransactionResponseDto {
+  /** The unsigned Babylon transaction in base64 format ready to be signed and broadcast */
   transaction: string;
+  /** The estimated gas required for the transaction on the Babylon chain */
   gasEstimate: number;
 }
 
@@ -709,50 +721,33 @@ export interface BuildUnbondingTransactionResponseDto {
    * @example "70736274ff01007d020000000125e99b2..."
    */
   unbondingPsbt: string;
-  /**
-   * Instructions on how to proceed with the unbonding process
-   * @example "The returned PSBT must be signed by the staker's private key before submitting."
-   */
-  instructions: string;
-  /**
-   * The version of staking parameters used in the Babylon chain
-   * @example 1
-   */
-  stakingParamVersion: number;
 }
 
-export interface BuildUnbondingTransactionDto {
+export interface StakingTxRequestDto {
   /**
-   * Staking transaction ID
-   * @example "txid123..."
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
 }
 
-export interface SubmitUnbondingTransactionResponseDto {
+export interface TransactionResponseDto {
   /**
-   * The transaction ID of the broadcasted unbonding transaction
+   * The transaction ID
    * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
-  unbondingTxId: string;
-  /**
-   * Additional information about the unbonding transaction status
-   * @example "Unbonding transaction successfully broadcasted to the Bitcoin network"
-   */
-  message?: string;
-  /** Technical details for debugging purposes */
-  details?: string;
+  txId: string;
 }
 
 export interface SubmitUnbondingTransactionDto {
   /**
-   * Staking transaction ID
-   * @example "txid123..."
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
   /**
-   * Unbonding transaction
-   * @example "7073..."
+   * The signed unbonding transaction PSBT in hex format
+   * @example "70736274ff01007d020000000125e99b2..."
    */
   signedUnbondingTx: string;
 }
@@ -764,16 +759,6 @@ export interface BuildWithdrawalTransactionResponseDto {
    */
   withdrawalPsbt: string;
   /**
-   * Instructions for the user to sign the PSBT
-   * @example "Sign this PSBT with your wallet to withdraw your funds"
-   */
-  instructions: string;
-  /**
-   * The staking parameters version used for this withdrawal
-   * @example 1
-   */
-  stakingParamVersion: number;
-  /**
    * The fee rate used for the withdrawal transaction (sat/vB)
    * @example 10
    */
@@ -782,8 +767,8 @@ export interface BuildWithdrawalTransactionResponseDto {
 
 export interface BuildWithdrawalTransactionDto {
   /**
-   * The staking transaction ID
-   * @example "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
   /**
@@ -793,23 +778,10 @@ export interface BuildWithdrawalTransactionDto {
   withdrawalType: "early_unbonded" | "timelock_expired" | "slashing";
 }
 
-export interface SubmitWithdrawalTransactionResponseDto {
-  /**
-   * The withdrawal transaction ID
-   * @example "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
-   */
-  withdrawalTxId: string;
-  /**
-   * Success message
-   * @example "Withdrawal transaction submitted successfully"
-   */
-  message: string;
-}
-
 export interface SubmitWithdrawalTransactionDto {
   /**
-   * The staking transaction ID
-   * @example "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
   /**
@@ -933,13 +905,13 @@ export interface StakingDetailDto {
    * @format date-time
    * @example "2024-01-01T00:00:00.000Z"
    */
-  createdAt: string;
+  createdAt?: string;
   /**
    * When the staking was last updated
    * @format date-time
    * @example "2024-01-01T00:00:00.000Z"
    */
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 export interface GetStakingDetailsByAddressResponseDto {
@@ -2250,7 +2222,7 @@ export class Api<
      * @request POST:/bitcoin/build-unbonding-transaction
      */
     buildUnbondingTransaction: (
-      data: BuildUnbondingTransactionDto,
+      data: StakingTxRequestDto,
       params: RequestParams = {},
     ) =>
       this.request<
@@ -2280,7 +2252,7 @@ export class Api<
     ) =>
       this.request<
         UtilRequiredKeys<ApiResponseBase, "data"> & {
-          data: SubmitUnbondingTransactionResponseDto;
+          data: TransactionResponseDto;
         },
         any
       >({
@@ -2330,7 +2302,7 @@ export class Api<
     ) =>
       this.request<
         UtilRequiredKeys<ApiResponseBase, "data"> & {
-          data: SubmitWithdrawalTransactionResponseDto;
+          data: TransactionResponseDto;
         },
         any
       >({
@@ -2369,15 +2341,23 @@ export class Api<
      * @name GetStakingDetailsByAddress
      * @request GET:/bitcoin/staking-details/{address}
      */
-    getStakingDetailsByAddress: (address: string, params: RequestParams = {}) =>
+    getStakingDetailsByAddress: (
+      address: string,
+      query?: {
+        pageNumber?: number;
+        pageSize?: number;
+      },
+      params: RequestParams = {},
+    ) =>
       this.request<
-        UtilRequiredKeys<ApiResponseBase, "data"> & {
+        UtilRequiredKeys<PaginatedApiResponseBase, "data"> & {
           data: GetStakingDetailsByAddressResponseDto;
         },
         any
       >({
         path: `/bitcoin/staking-details/${address}`,
         method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),
