@@ -249,16 +249,35 @@ async function main() {
         console.log("\n📋 Stakes Overview");
         console.log("==================");
 
-        // Prepare data for table
-        const tableData = data.stakingDetails.map((stake, index) => ({
-          "#": index + 1,
-          "Transaction ID": stake.stakingTxId,
-          "Amount (sats)": stake.amountSatoshi.toLocaleString(),
-          Status: stake.status,
-          Registered: stake.isRegistered ? "✅" : "❌",
-          Timelock: `${stake.timeLock} blocks`,
-          Created: stake.createdAt ? new Date(stake.createdAt).toLocaleDateString() : "N/A",
-        }));
+        // Prepare data for table with abbreviated transaction IDs
+        const tableData = data.stakingDetails.map((stake, index) => {
+          // Abbreviate transaction ID for table display
+          const txIdDisplay = stake.stakingTxId 
+            ? `${stake.stakingTxId.slice(0, 8)}...${stake.stakingTxId.slice(-8)}`
+            : "undefined";
+          
+          // Abbreviate status for better display
+          const statusDisplay = stake.status
+            .replace("staking-transaction-", "stake-")
+            .replace("registration-transaction-", "reg-")
+            .replace("pre-stake-registration-", "pre-")
+            .replace("unbonding-transaction-", "unbond-")
+            .replace("not-broadcasted", "pending")
+            .replace("confirmed", "✓")
+            .replace("broadcasted", "broadcast");
+
+          return {
+            "#": index + 1,
+            "TX ID": txIdDisplay,
+            "Amount": stake.amountSatoshi.toLocaleString(),
+            "Status": statusDisplay,
+            "Reg": stake.isRegistered ? "✅" : "❌",
+            "Type": stake.registrationType || "post",
+            "PreStake": stake.preStakeStatus ? stake.preStakeStatus.charAt(0).toUpperCase() : "-",
+            "Timelock": stake.timeLock,
+            "Created": stake.createdAt ? new Date(stake.createdAt).toLocaleDateString() : "-",
+          };
+        });
 
         console.table(tableData);
 
