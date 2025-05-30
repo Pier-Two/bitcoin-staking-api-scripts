@@ -713,6 +713,30 @@ export interface GetStakingStatusResponseDto {
   stakingTransaction: StakingTransactionDto;
   delegationInfo: DelegationInfoResponseDto | null;
   unbondingTransaction: UnbondingTransactionDto | null;
+  /**
+   * The type of registration (pre-stake or post-stake)
+   * @example "pre-stake"
+   */
+  registrationType?: string;
+  /** Pre-stake verification status if applicable */
+  preStakeStatus?: "pending" | "verified" | "rejected";
+  /**
+   * Babylon registration transaction hash for pre-stake
+   * @example "ABC123..."
+   */
+  babylonRegistrationTxHash?: string;
+  /**
+   * Whether the pre-stake can be finalized
+   * @example false
+   */
+  canFinalize?: boolean;
+  /** Covenant signatures if verified */
+  covenantSignatures?: string[];
+  /**
+   * Unsigned staking PSBT for pre-stake resumption
+   * @example "70736274ff0100..."
+   */
+  unsignedStakingPsbt?: string;
 }
 
 export interface BuildUnbondingTransactionResponseDto {
@@ -912,6 +936,13 @@ export interface StakingDetailDto {
    * @example "2024-01-01T00:00:00.000Z"
    */
   updatedAt?: string;
+  /**
+   * The type of registration (pre-stake or post-stake)
+   * @example "pre-stake"
+   */
+  registrationType?: string;
+  /** Pre-stake verification status if applicable */
+  preStakeStatus?: "pending" | "verified" | "rejected";
 }
 
 export interface GetStakingDetailsByAddressResponseDto {
@@ -942,6 +973,154 @@ export interface GetStakingDetailsByAddressResponseDto {
    * @example 3
    */
   activeStakesCount: number;
+}
+
+export interface BuildPreStakeRegistrationResponseDto {
+  /**
+   * The unsigned staking transaction PSBT in hex format
+   * @example "70736274ff01007d020000000125e99b2..."
+   */
+  unsignedStakingPsbt: string;
+  /**
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  stakingTxId: string;
+  /**
+   * The slashing transaction PSBT to be signed
+   * @example "70736274ff0100..."
+   */
+  slashingPsbtHex: string;
+  /**
+   * The unbonding slashing transaction PSBT to be signed
+   * @example "70736274ff0100..."
+   */
+  unbondingSlashingPsbtHex: string;
+  /**
+   * The Babylon address to sign for proof of possession
+   * @example "bbn1qxyz..."
+   */
+  babylonAddress: string;
+}
+
+export interface BuildPreStakeRegistrationDto {
+  /**
+   * Public key in hex format (compressed or uncompressed)
+   * @example "02a0434d9e47f3c86235477c7b1ae6ae5d3442d49b1943c2b752a68e2a47e247c7"
+   */
+  publicKey: string;
+  /**
+   * Staking address (must be valid for current network)
+   * @example "bc1..."
+   */
+  stakingAddress: string;
+  /**
+   * Amount in satoshis
+   * @example 1000000
+   */
+  amountSatoshi: number;
+  /**
+   * Time lock in blocks
+   * @example 10000
+   */
+  timeLock: number;
+  /**
+   * Fee rate in satoshis per byte
+   * @example 10
+   */
+  feeRate: number;
+  /** Specific UTXOs to use (optional) */
+  utxos?: UtxoDto[];
+  /**
+   * Whether to automatically fund the transaction
+   * @default false
+   */
+  autoFund: boolean;
+  /**
+   * Babylon address for the delegation
+   * @example "bbn1abc123..."
+   */
+  babylonAddress: string;
+}
+
+export interface BuildBabylonPreStakeTransactionResponseDto {
+  /** The unsigned Babylon registration transaction in base64 format */
+  babylonRegistrationTransaction: string;
+  /**
+   * The estimated gas required for the Babylon transaction
+   * @example 150000
+   */
+  gasEstimate: number;
+}
+
+export interface BuildBabylonPreStakeTransactionDto {
+  /**
+   * The staking transaction ID
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  stakingTxId: string;
+  /**
+   * The signed slashing transaction PSBT in hex format
+   * @example "70736274ff0100..."
+   */
+  slashingPsbtHex: string;
+  /**
+   * The signed unbonding slashing transaction PSBT in hex format
+   * @example "70736274ff0100..."
+   */
+  unbondingSlashingPsbtHex: string;
+  /**
+   * The signed Babylon address for proof of possession
+   * @example "base64SignatureString..."
+   */
+  babylonAddress: string;
+}
+
+export interface SubmitPreStakeRegistrationResponseDto {
+  /**
+   * The Babylon transaction hash
+   * @example "ABC123DEF456..."
+   */
+  txId: string;
+}
+
+export interface SubmitPreStakeRegistrationDto {
+  /**
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  stakingTxId: string;
+  /**
+   * The Babylon transaction hash after user broadcasts it
+   * @example "ABC123DEF456..."
+   */
+  babylonTxHash: string;
+  /**
+   * The signed Babylon registration transaction in base64 format (optional, used only to verify the provided hash matches the transaction)
+   * @example "CvQFCvEFC..."
+   */
+  signedBabylonTx?: string;
+}
+
+export interface FinalizePreStakeResponseDto {
+  /**
+   * The Bitcoin transaction ID
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  txId: string;
+}
+
+export interface FinalizePreStakeDto {
+  /**
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  stakingTxId: string;
+  /**
+   * The signed staking transaction in hex format
+   * @example "02000000..."
+   */
+  signedStakingTx: string;
 }
 
 export interface WebsiteDataPrices {
@@ -2358,6 +2537,103 @@ export class Api<
         path: `/bitcoin/staking-details/${address}`,
         method: "GET",
         query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Build a pre-stake registration to validate on Babylon before committing Bitcoin funds
+     *
+     * @tags Bitcoin
+     * @name BuildPreStakeRegistration
+     * @request POST:/bitcoin/build-pre-stake-registration
+     */
+    buildPreStakeRegistration: (
+      data: BuildPreStakeRegistrationDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: BuildPreStakeRegistrationResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/build-pre-stake-registration`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Build a Babylon pre-stake transaction with signed delegation payloads
+     *
+     * @tags Bitcoin
+     * @name BuildBabylonPreStakeTransaction
+     * @request POST:/bitcoin/build-babylon-pre-stake-transaction
+     */
+    buildBabylonPreStakeTransaction: (
+      data: BuildBabylonPreStakeTransactionDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: BuildBabylonPreStakeTransactionResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/build-babylon-pre-stake-transaction`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Submit a signed pre-stake registration to Babylon for covenant verification
+     *
+     * @tags Bitcoin
+     * @name SubmitPreStakeRegistration
+     * @request POST:/bitcoin/submit-pre-stake-registration
+     */
+    submitPreStakeRegistration: (
+      data: SubmitPreStakeRegistrationDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: SubmitPreStakeRegistrationResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/submit-pre-stake-registration`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Finalize a verified pre-stake by broadcasting the Bitcoin staking transaction
+     *
+     * @tags Bitcoin
+     * @name FinalizePreStake
+     * @request POST:/bitcoin/finalize-pre-stake
+     */
+    finalizePreStake: (data: FinalizePreStakeDto, params: RequestParams = {}) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: FinalizePreStakeResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/finalize-pre-stake`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

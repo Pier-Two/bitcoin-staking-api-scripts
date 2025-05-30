@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "delegate": "node -r @swc-node/register delegate.ts",
+    "pre-stake": "node -r @swc-node/register pre-stake.ts",
     "sign-cosmos-tx": "node -r @swc-node/register sign-cosmos-tx.ts",
     "sign-message": "node -r @swc-node/register sign-message.ts",
     "sign-psbt": "node -r @swc-node/register sign-psbt.ts",
@@ -12,6 +13,7 @@
     "staking-details": "node -r @swc-node/register staking-details.ts",
     "unbond": "node -r @swc-node/register unbond.ts",
     "withdraw": "node -r @swc-node/register withdraw.ts",
+    "generate-api": "npx swagger-typescript-api generate --path http://localhost:3000/docs-json --output ./generated --name api.ts",
     "lint:deps": "knip",
     "check:missing": "knip --include unlisted",
     "lint": "eslint . --ext .ts",

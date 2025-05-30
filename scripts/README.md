@@ -15,7 +15,8 @@ cp .env.example .env
 
 ## Available Scripts
 
-- `pnpm delegate` - Run the delegation script
+- `pnpm delegate` - Run the delegation script (post-staking flow)
+- `pnpm pre-stake` - Run the pre-stake registration script
 - `pnpm sign-cosmos-tx` - Sign a Cosmos transaction
 - `pnpm sign-message` - Sign a Bitcoin message
 - `pnpm sign-psbt` - Sign a Bitcoin PSBT
@@ -29,7 +30,7 @@ cp .env.example .env
 
 All scripts now accept command-line arguments instead of hardcoded values:
 
-### Delegate
+### Delegate (Post-Staking Flow)
 
 ```bash
 # Show help
@@ -52,6 +53,33 @@ pnpm delegate --txid abc123def456 --resumeFrom delegation
 ```
 
 Note: The confirmation waiting process can take hours on Bitcoin networks. You can safely cancel the process at any time with Ctrl+C and resume later using the provided command.
+
+### Pre-Stake (Pre-Staking Flow)
+
+```bash
+# Show help
+pnpm pre-stake --help
+
+# Pre-stake with custom amount and timelock
+pnpm pre-stake --amount 100000 --timeLock 5000
+
+# Skip waiting for verification
+pnpm pre-stake --skipVerificationWait
+
+# Use short flags
+pnpm pre-stake -a 100000 -t 5000
+
+# Resume a previously interrupted process (from verification wait)
+pnpm pre-stake --txid abc123def456 --resumeStage verification
+
+# Resume a previously interrupted process (from finalization stage - requires original PSBT)
+# Note: Currently, resuming finalization is not supported as the unsigned PSBT is not persisted
+pnpm pre-stake --txid abc123def456 --resumeStage finalization
+```
+
+The pre-stake flow allows you to register your stake on Babylon before broadcasting the Bitcoin transaction. This provides additional security by ensuring your stake is valid before committing Bitcoin funds.
+
+**Important Note:** If the process is interrupted after verification but before finalization, you'll need to save the unsigned PSBT from the initial creation to resume later. Currently, the API does not return the unsigned PSBT in status queries.
 
 ### Sign Message
 
