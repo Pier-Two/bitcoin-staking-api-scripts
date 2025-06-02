@@ -250,34 +250,17 @@ async function main() {
         console.log("==================");
 
         // Prepare data for table with abbreviated transaction IDs
-        const tableData = data.stakingDetails.map((stake, index) => {
-          // Abbreviate transaction ID for table display
-          const txIdDisplay = stake.stakingTxId 
-            ? `${stake.stakingTxId.slice(0, 8)}...${stake.stakingTxId.slice(-8)}`
-            : "undefined";
-          
-          // Abbreviate status for better display
-          const statusDisplay = stake.status
-            .replace("staking-transaction-", "stake-")
-            .replace("registration-transaction-", "reg-")
-            .replace("pre-stake-registration-", "pre-")
-            .replace("unbonding-transaction-", "unbond-")
-            .replace("not-broadcasted", "pending")
-            .replace("confirmed", "✓")
-            .replace("broadcasted", "broadcast");
-
-          return {
-            "#": index + 1,
-            "TX ID": txIdDisplay,
-            "Amount": stake.amountSatoshi.toLocaleString(),
-            "Status": statusDisplay,
-            "Reg": stake.isRegistered ? "✅" : "❌",
-            "Type": stake.registrationType || "post",
-            "PreStake": stake.preStakeStatus ? stake.preStakeStatus.charAt(0).toUpperCase() : "-",
-            "Timelock": stake.timeLock,
-            "Created": stake.createdAt ? new Date(stake.createdAt).toLocaleDateString() : "-",
-          };
-        });
+        const tableData = data.stakingDetails.map((stake, index) => ({
+          "#": index + 1,
+          "TX ID": stake.stakingTxId,
+          Amount: stake.amountSatoshi.toLocaleString(),
+          Status: stake.status,
+          Reg: stake.isRegistered ? "✅" : "❌",
+          Type: stake.registrationType || "post",
+          PreStake: stake.preStakeStatus ? stake.preStakeStatus.charAt(0).toUpperCase() : "-",
+          Timelock: stake.timeLock,
+          Created: stake.createdAt ? new Date(stake.createdAt).toLocaleDateString() : "-",
+        }));
 
         console.table(tableData);
 

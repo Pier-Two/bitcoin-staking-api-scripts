@@ -565,6 +565,27 @@ export interface BuildStakingTransactionDto {
   autoFund?: boolean;
 }
 
+export interface TransactionResponseDto {
+  /**
+   * The transaction ID
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  txId: string;
+}
+
+export interface SubmitStakingTransactionDto {
+  /**
+   * The transaction ID of the staking transaction
+   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
+   */
+  stakingTxId: string;
+  /**
+   * The signed staking transaction PSBT in hex format
+   * @example "70736274ff01007d020000000125e99b2..."
+   */
+  signedStakingTx: string;
+}
+
 export interface GetDelegationPayloadsResponseDto {
   /** The slashing transaction PSBT in hex format that needs to be signed */
   slashingPsbtHex: string;
@@ -753,14 +774,6 @@ export interface StakingTxRequestDto {
    * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
-}
-
-export interface TransactionResponseDto {
-  /**
-   * The transaction ID
-   * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
-   */
-  txId: string;
 }
 
 export interface SubmitUnbondingTransactionDto {
@@ -2316,6 +2329,31 @@ export class Api<
         any
       >({
         path: `/bitcoin/build-staking-transaction`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Submit a signed staking transaction for broadcasting to the Bitcoin network
+     *
+     * @tags Bitcoin
+     * @name SubmitStakingTransaction
+     * @request POST:/bitcoin/submit-staking-transaction
+     */
+    submitStakingTransaction: (
+      data: SubmitStakingTransactionDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: TransactionResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/submit-staking-transaction`,
         method: "POST",
         body: data,
         type: ContentType.Json,

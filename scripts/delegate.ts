@@ -10,7 +10,6 @@ import { createBbnRegistry } from "./helpers/create-bbn-registry";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
 import { signPsbt } from "./helpers/sign-psbt";
 import { signMessage } from "./helpers/sign-message";
-import { broadcastTx } from "./helpers/broadcast-tx";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
 import { Api, GetStakingStatusResponseDto, StakingParamsDto } from "./generated/api";
@@ -240,11 +239,16 @@ const delegate = async () => {
         bitcoinNetwork,
       );
 
-      spinner.text = "Broadcasting transaction";
-      txid = await broadcastTx(signedPsbt.extractTransaction().toHex());
-      spinner.succeed(`Transaction broadcasted with txid: ${txid}`);
+      spinner.text = "Submitting signed transaction to API for broadcasting";
+      const submitResponse = await api.bitcoin.submitStakingTransaction({
+        stakingTxId: response.data.data.stakingTxId,
+        signedStakingTx: signedPsbt.extractTransaction().toHex(),
+      });
 
-      // Note: response also contains stakingTxId which should match our calculated txid
+      txid = submitResponse.data.data.txId;
+      spinner.succeed(`Transaction submitted and broadcasted with txid: ${txid}`);
+
+      // Verify the transaction ID matches the expected one
       if (response.data.data.stakingTxId !== txid) {
         spinner.warn(
           `Warning: Calculated txid differs from API response: ${response.data.data.stakingTxId}`,
