@@ -15,7 +15,7 @@ cp .env.example .env
 
 ## Available Scripts
 
-- `pnpm delegate` - Run the delegation script (post-staking flow)
+- `pnpm post-stake` - Run the delegation script (post-staking flow)
 - `pnpm pre-stake` - Run the pre-stake registration script
 - `pnpm sign-cosmos-tx` - Sign a Cosmos transaction
 - `pnpm sign-message` - Sign a Bitcoin message
@@ -34,22 +34,22 @@ All scripts now accept command-line arguments instead of hardcoded values:
 
 ```bash
 # Show help
-pnpm delegate --help
+pnpm post-stake --help
 
 # Delegate with custom amount and timelock
-pnpm delegate --amount 100000 --timeLock 5000
+pnpm post-stake --amount 100000 --timeLock 5000
 
 # Skip waiting for confirmations
-pnpm delegate --skipConfirmationWait
+pnpm post-stake --skipConfirmationWait
 
 # Use short flags
-pnpm delegate -a 100000 -t 5000
+pnpm post-stake -a 100000 -t 5000
 
 # Resume a previously interrupted process (from confirmation wait)
-pnpm delegate --txid abc123def456 --resumeFrom confirmations
+pnpm post-stake --txid abc123def456 --resumeFrom confirmations
 
 # Resume a previously interrupted process (from delegation stage, after confirmations)
-pnpm delegate --txid abc123def456 --resumeFrom delegation
+pnpm post-stake --txid abc123def456 --resumeFrom delegation
 ```
 
 Note: The confirmation waiting process can take hours on Bitcoin networks. You can safely cancel the process at any time with Ctrl+C and resume later using the provided command.

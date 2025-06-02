@@ -101,7 +101,7 @@ const waitForConfirmations = async (
 
   // Add message about cancellation and resuming
   spinner.info(`Press Ctrl+C to cancel. You can resume later with:
-  pnpm delegate --txid ${txid}`);
+  pnpm post-stake --txid ${txid}`);
 
   // Restart the spinner after the info message
   spinner.start(`Waiting for ${requiredConfirmations} confirmations...`);
@@ -111,7 +111,7 @@ const waitForConfirmations = async (
     spinner.warn(`
 Confirmation wait cancelled. Your staking transaction is still active.
 To resume later, run:
-  pnpm delegate --txid ${txid}`);
+  pnpm post-stake --txid ${txid}`);
     process.exit(0);
   };
 

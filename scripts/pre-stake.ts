@@ -248,7 +248,13 @@ const preStake = async () => {
 
         // Get the unsigned PSBT from the status response
         if (!currentStatus.unsignedStakingPsbt) {
-          throw new Error("Unsigned staking PSBT not found in pre-stake details");
+          console.error("Pre-stake status:", {
+            status: currentStatus.status,
+            preStakeStatus: currentStatus.preStakeStatus,
+            registrationType: currentStatus.registrationType,
+            hasUnsignedPsbt: !!currentStatus.unsignedStakingPsbt,
+          });
+          throw new Error("Unsigned staking PSBT not found in pre-stake details. This may indicate the pre-stake was not created properly or the API is not returning the PSBT field.");
         }
 
         // Jump directly to finalization
@@ -414,8 +420,8 @@ const preStake = async () => {
           !!finalStatus.covenantSignatures && finalStatus.covenantSignatures.length > 0,
       });
 
-      // Use the stored unsigned PSBT for finalization
-      unsignedStakingPsbt = storedUnsignedPsbt;
+      // Use the stored unsigned PSBT for finalization, or get it from status if resuming
+      unsignedStakingPsbt = storedUnsignedPsbt || finalStatus.unsignedStakingPsbt;
     } else if (argv.skipVerificationWait) {
       spinner.info("Skipping verification wait");
       console.log("\nTo finalize later, run:");
@@ -425,7 +431,11 @@ const preStake = async () => {
 
     // Finalization stage - sign and broadcast Bitcoin transaction
     if (!unsignedStakingPsbt) {
-      throw new Error("No unsigned staking PSBT found");
+      console.error("Debug info:");
+      console.error("- storedUnsignedPsbt:", !!storedUnsignedPsbt);
+      console.error("- finalStatus.unsignedStakingPsbt:", !!finalStatus?.unsignedStakingPsbt);
+      console.error("- resumeStage:", argv.resumeStage);
+      throw new Error("No unsigned staking PSBT found. The PSBT may not have been saved properly or returned by the API.");
     }
 
     spinner.start("Finalizing pre-stake by signing Bitcoin transaction");
