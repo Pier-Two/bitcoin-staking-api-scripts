@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "delegate": "node -r @swc-node/register delegate.ts",
+    "post-stake": "node -r @swc-node/register post-stake.ts",
     "pre-stake": "node -r @swc-node/register pre-stake.ts",
     "sign-cosmos-tx": "node -r @swc-node/register sign-cosmos-tx.ts",
     "sign-message": "node -r @swc-node/register sign-message.ts",
