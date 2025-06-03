@@ -9,12 +9,12 @@ import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { createBbnRegistry } from "./helpers/create-bbn-registry";
 import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
 import { signPsbt } from "./helpers/sign-psbt";
-import { signMessageBIP322 } from "./helpers/sign-message-bip322";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
 import { Api, GetStakingStatusResponseDto, StakingParamsDto } from "./generated/api";
 import { apiBaseUrl } from "./helpers/config";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
+import { signMessage } from "./helpers/sign-message";
 
 // Initialize the API client
 const api = new Api({
@@ -341,7 +341,7 @@ const preStake = async () => {
         );
 
         // Use BIP322 for proof of possession instead of ECDSA
-        const signedBabylonAddress = await signMessageBIP322(
+        const signedBabylonAddress = await signMessage(
           delegationResponse.data.data.babylonAddress,
           keyPair,
           bitcoinNetwork,
