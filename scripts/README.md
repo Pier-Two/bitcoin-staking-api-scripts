@@ -72,14 +72,22 @@ pnpm pre-stake -a 100000 -t 5000
 # Resume a previously interrupted process (from verification wait)
 pnpm pre-stake --txid abc123def456 --resumeStage verification
 
-# Resume a previously interrupted process (from finalization stage - requires original PSBT)
-# Note: Currently, resuming finalization is not supported as the unsigned PSBT is not persisted
+# Resume a previously interrupted process (from finalization stage)
 pnpm pre-stake --txid abc123def456 --resumeStage finalization
 ```
 
 The pre-stake flow allows you to register your stake on Babylon before broadcasting the Bitcoin transaction. This provides additional security by ensuring your stake is valid before committing Bitcoin funds.
 
-**Important Note:** If the process is interrupted after verification but before finalization, you'll need to save the unsigned PSBT from the initial creation to resume later. Currently, the API does not return the unsigned PSBT in status queries.
+**New Flow (Updated):**
+1. Build unsigned staking transaction PSBT
+2. Sign the staking transaction locally
+3. Get delegation payloads based on the signed transaction
+4. Sign delegation payloads
+5. Build and submit Babylon registration transaction
+6. Wait for verification from Babylon covenants
+7. Finalize by broadcasting the Bitcoin transaction
+
+This updated flow ensures consistency between the staking transaction and delegation payloads by signing the staking transaction first, preventing issues that could arise if the wallet modifies the transaction during signing.
 
 ### Sign Message
 

@@ -606,6 +606,11 @@ export interface GetDelegationPayloadsDto {
    * @example "bbn1abc123..."
    */
   babylonAddress: string;
+  /**
+   * Signed staking transaction hex (required for pre-stake flow)
+   * @example "0200000001..."
+   */
+  signedStakingTxHex?: string;
 }
 
 export interface BuildRegistrationTransactionResponseDto {
@@ -999,21 +1004,6 @@ export interface BuildPreStakeRegistrationResponseDto {
    * @example "e7344f4673bc62cdbcd501c629feda83784bddd900a40dc088ec26241817576a"
    */
   stakingTxId: string;
-  /**
-   * The slashing transaction PSBT to be signed
-   * @example "70736274ff0100..."
-   */
-  slashingPsbtHex: string;
-  /**
-   * The unbonding slashing transaction PSBT to be signed
-   * @example "70736274ff0100..."
-   */
-  unbondingSlashingPsbtHex: string;
-  /**
-   * The Babylon address to sign for proof of possession
-   * @example "bbn1qxyz..."
-   */
-  babylonAddress: string;
 }
 
 export interface BuildPreStakeRegistrationDto {
@@ -2580,13 +2570,13 @@ export class Api<
       }),
 
     /**
-     * @description Build a pre-stake registration to validate on Babylon before committing Bitcoin funds
+     * @description Build an unsigned pre-stake staking transaction PSBT that needs to be signed by the staker
      *
      * @tags Bitcoin
-     * @name BuildPreStakeRegistration
-     * @request POST:/bitcoin/build-pre-stake-registration
+     * @name BuildPreStakeStakingTransaction
+     * @request POST:/bitcoin/build-pre-stake-staking-transaction
      */
-    buildPreStakeRegistration: (
+    buildPreStakeStakingTransaction: (
       data: BuildPreStakeRegistrationDto,
       params: RequestParams = {},
     ) =>
@@ -2596,7 +2586,32 @@ export class Api<
         },
         any
       >({
-        path: `/bitcoin/build-pre-stake-registration`,
+        path: `/bitcoin/build-pre-stake-staking-transaction`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Get delegation payloads for pre-stake after signing the staking transaction
+     *
+     * @tags Bitcoin
+     * @name GetDelegationPayloadsPreStake
+     * @request POST:/bitcoin/get-delegation-payloads-pre-stake
+     */
+    getDelegationPayloadsPreStake: (
+      data: GetDelegationPayloadsDto,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        UtilRequiredKeys<ApiResponseBase, "data"> & {
+          data: GetDelegationPayloadsResponseDto;
+        },
+        any
+      >({
+        path: `/bitcoin/get-delegation-payloads-pre-stake`,
         method: "POST",
         body: data,
         type: ContentType.Json,
