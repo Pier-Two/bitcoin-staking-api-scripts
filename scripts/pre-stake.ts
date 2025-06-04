@@ -230,7 +230,6 @@ const preStake = async () => {
     let babylonTxBase64: string | undefined;
     let unsignedStakingPsbt: string | undefined;
     let storedUnsignedPsbt: string | undefined; // Store the PSBT from initial creation
-    let signedStakingTx: Transaction | undefined; // Store the signed transaction
 
     // If we're resuming from an existing txid
     if (argv.txid && argv.resumeStage) {
@@ -300,13 +299,7 @@ const preStake = async () => {
       storedUnsignedPsbt = response.data.data.unsignedStakingPsbt; // Store for later use
 
       spinner.succeed(`Pre-stake staking transaction created with txid: ${txid}`);
-      console.log(`  - Unsigned staking PSBT ready for signing`);
-
-      // Sign the staking transaction first
-      spinner.start("Signing staking transaction");
-      const signedStakingPsbt = await signPsbt(unsignedStakingPsbt, keyPair, bitcoinNetwork);
-      signedStakingTx = signedStakingPsbt.extractTransaction();
-      spinner.succeed("Staking transaction signed");
+      console.log(`  - Unsigned staking PSBT stored for later signing`);
 
       // Check if this pre-stake already has a Babylon transaction
       const statusCheck = await api.bitcoin.getStakingStatus(txid);
@@ -316,12 +309,11 @@ const preStake = async () => {
         );
         // Skip to verification stage - no need to submit again
       } else {
-        // Get delegation payloads with the signed staking transaction
-        spinner.start("Getting delegation payloads for signed transaction");
+        // Get delegation payloads with the unsigned transaction
+        spinner.start("Getting delegation payloads based on unsigned transaction");
         const delegationResponse = await api.bitcoin.getDelegationPayloadsPreStake({
           stakingTxId: txid,
           babylonAddress: babylonAddress,
-          signedStakingTxHex: signedStakingTx.toHex(),
         });
 
         spinner.succeed("Delegation payloads received");
@@ -449,33 +441,16 @@ const preStake = async () => {
       return;
     }
 
-    // Finalization stage - we already have the signed transaction
-    // In the new flow, we sign the staking transaction before getting delegation payloads
-    // So we don't need to sign it again during finalization
-    if (!storedUnsignedPsbt && !argv.resumeStage) {
-      throw new Error("No staking transaction found. This should not happen in normal flow.");
+    // Finalization stage - now we sign the transaction
+    if (!unsignedStakingPsbt) {
+      throw new Error("No unsigned staking PSBT found for finalization.");
     }
 
-    // If resuming, we need to sign the transaction again
-    let finalSignedStakingTx: string;
-    if (argv.resumeStage === "finalization") {
-      if (!unsignedStakingPsbt) {
-        throw new Error("No unsigned staking PSBT found when resuming finalization.");
-      }
-      spinner.start("Signing Bitcoin transaction for finalization");
-      const signedPsbt = await signPsbt(unsignedStakingPsbt, keyPair, bitcoinNetwork);
-      finalSignedStakingTx = signedPsbt.extractTransaction().toHex();
-    } else {
-      // In normal flow, we already signed it earlier
-      if (!signedStakingTx) {
-        throw new Error(
-          "Signed staking transaction not found. This should not happen in normal flow.",
-        );
-      }
-      finalSignedStakingTx = signedStakingTx.toHex();
-    }
+    spinner.start("Signing Bitcoin transaction for finalization");
+    const signedPsbt = await signPsbt(unsignedStakingPsbt, keyPair, bitcoinNetwork);
+    const finalSignedStakingTx = signedPsbt.extractTransaction().toHex();
 
-    console.log(finalSignedStakingTx);
+    spinner.succeed("Bitcoin transaction signed");
 
     spinner.start("Finalizing pre-stake by broadcasting Bitcoin transaction");
     const finalizeResponse = await api.bitcoin.finalizePreStake({

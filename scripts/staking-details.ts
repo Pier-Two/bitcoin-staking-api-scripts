@@ -19,6 +19,8 @@ interface Args {
   status?: string;
   registered?: boolean;
   unregistered?: boolean;
+  available?: boolean;
+  unavailable?: boolean;
   pageSize?: number;
   allPages: boolean;
 }
@@ -59,6 +61,16 @@ async function main() {
     .option("unregistered", {
       alias: "u",
       description: "Show only unregistered stakes",
+      type: "boolean",
+      default: false,
+    })
+    .option("available", {
+      description: "Show only available stakes (active and status is ACTIVE)",
+      type: "boolean",
+      default: false,
+    })
+    .option("unavailable", {
+      description: "Show only unavailable stakes",
       type: "boolean",
       default: false,
     })
@@ -162,7 +174,7 @@ async function main() {
       activeStakesCount,
       stakingDetails: allStakingDetails,
     };
-    if (argv.status || argv.registered || argv.unregistered) {
+    if (argv.status || argv.registered || argv.unregistered || argv.available || argv.unavailable) {
       const originalCount = filteredData.stakingDetails.length;
 
       filteredData.stakingDetails = filteredData.stakingDetails.filter((stake) => {
@@ -176,6 +188,14 @@ async function main() {
           return false;
         }
         if (argv.unregistered && stake.isRegistered) {
+          return false;
+        }
+
+        // Filter by availability
+        if (argv.available && !stake.isAvailable) {
+          return false;
+        }
+        if (argv.unavailable && stake.isAvailable) {
           return false;
         }
 
@@ -208,13 +228,21 @@ async function main() {
         console.log("\n📝 Staking Details");
         console.log("==================");
 
-        data.stakingDetails.forEach((stake, index) => {
-          console.log(`\n[${index + 1}] Transaction: ${stake.stakingTxId}`);
+        data.stakingDetails.forEach((stake) => {
+          console.log(`\nTransaction: ${stake.stakingTxId}`);
           console.log(`    Amount: ${stake.amountSatoshi} sats`);
           console.log(`    Timelock: ${stake.timeLock} blocks`);
           console.log(`    Status: ${stake.status}`);
           console.log(`    Description: ${stake.statusDescription}`);
           console.log(`    Registered: ${stake.isRegistered ? "✅" : "❌"}`);
+          console.log(`    Created: ${stake.createdAt ? new Date(stake.createdAt).toLocaleString() : "N/A"}`);
+
+          // Show delegation status if available
+          if (stake.delegationActive !== undefined || stake.delegationStatus !== undefined) {
+            console.log(`    Delegation Active: ${stake.delegationActive ? "✅" : "❌"}`);
+            console.log(`    Delegation Status: ${stake.delegationStatus || "N/A"}`);
+            console.log(`    Available: ${stake.isAvailable ? "✅" : "❌"}`);
+          }
 
           if (stake.unbondingTxId) {
             console.log(`    Unbonding TX: ${stake.unbondingTxId}`);
@@ -223,9 +251,6 @@ async function main() {
             console.log(`    Withdrawal TX: ${stake.withdrawalTxId}`);
           }
 
-          if (stake.createdAt) {
-            console.log(`    Created: ${new Date(stake.createdAt).toLocaleString()}`);
-          }
           if (stake.updatedAt) {
             console.log(`    Updated: ${new Date(stake.updatedAt).toLocaleString()}`);
           }
@@ -250,16 +275,18 @@ async function main() {
         console.log("==================");
 
         // Prepare data for table with abbreviated transaction IDs
-        const tableData = data.stakingDetails.map((stake, index) => ({
-          "#": index + 1,
+        const tableData = data.stakingDetails.map((stake) => ({
           "TX ID": stake.stakingTxId,
           Amount: stake.amountSatoshi.toLocaleString(),
           Status: stake.status,
           Reg: stake.isRegistered ? "✅" : "❌",
+          Active: stake.delegationActive ? "✅" : stake.delegationActive === false ? "❌" : "-",
+          DStatus: stake.delegationStatus || "-",
+          Avail: stake.isAvailable ? "✅" : stake.isAvailable === false ? "❌" : "-",
           Type: stake.registrationType || "post",
           PreStake: stake.preStakeStatus ? stake.preStakeStatus.charAt(0).toUpperCase() : "-",
           Timelock: stake.timeLock,
-          Created: stake.createdAt ? new Date(stake.createdAt).toLocaleDateString() : "-",
+          Created: stake.createdAt ? new Date(stake.createdAt).toLocaleString() : "-",
         }));
 
         console.table(tableData);

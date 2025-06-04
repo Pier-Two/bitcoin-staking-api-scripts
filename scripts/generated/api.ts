@@ -961,6 +961,21 @@ export interface StakingDetailDto {
   registrationType?: string;
   /** Pre-stake verification status if applicable */
   preStakeStatus?: "pending" | "verified" | "rejected";
+  /**
+   * Whether the delegation is active on Babylon
+   * @example true
+   */
+  delegationActive?: boolean;
+  /**
+   * Delegation status from Babylon
+   * @example "VERIFIED"
+   */
+  delegationStatus?: string;
+  /**
+   * Whether the delegation is available (active and verified)
+   * @example true
+   */
+  isAvailable?: boolean;
 }
 
 export interface GetStakingDetailsByAddressResponseDto {
