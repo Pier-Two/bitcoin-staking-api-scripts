@@ -1,4 +1,4 @@
-import { payments, Transaction } from "bitcoinjs-lib";
+import { payments } from "bitcoinjs-lib";
 import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import yargs from "yargs";
