@@ -79,6 +79,7 @@ pnpm pre-stake --txid abc123def456 --resumeStage finalization
 The pre-stake flow allows you to register your stake on Babylon before broadcasting the Bitcoin transaction. This provides additional security by ensuring your stake is valid before committing Bitcoin funds.
 
 **New Flow (Updated):**
+
 1. Build unsigned staking transaction PSBT
 2. Sign the staking transaction locally
 3. Get delegation payloads based on the signed transaction
@@ -223,7 +224,6 @@ This project uses:
 - **SWC** for fast TypeScript compilation and execution
 - **Knip** for dependency management
 - **Yargs** for command-line argument parsing
-- **Axios** for API communication
 
 ### API Health Check
 
