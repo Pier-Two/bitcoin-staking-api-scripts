@@ -3,7 +3,6 @@ import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { AxiosError } from "axios";
 import { DirectSecp256k1HdWallet, makeCosmoshubPath } from "@cosmjs/proto-signing";
 import { SigningStargateClient, StdFee } from "@cosmjs/stargate";
 import { createBbnRegistry } from "./helpers/create-bbn-registry";
@@ -11,15 +10,14 @@ import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
 import { signPsbt } from "./helpers/sign-psbt";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
-import { Api, GetStakingStatusResponseDto, StakingParamsDto } from "./generated/api";
-import { apiBaseUrl } from "./helpers/config";
+import { GetStakingStatusResponseDto, StakingParamsDto } from "./generated/api";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 import { signMessage } from "./helpers/sign-message";
+import { createApiClient } from "./helpers/create-api-client";
+import { handleApiError } from "./helpers/handle-api-error";
 
 // Initialize the API client
-const api = new Api({
-  baseUrl: apiBaseUrl,
-});
+const api = createApiClient();
 
 interface Arguments {
   amount: number;
@@ -467,52 +465,7 @@ const preStake = async () => {
     console.log(`Track your Bitcoin transaction: ${finalizeResponse.data.data.txId}`);
   } catch (error: unknown) {
     spinner.fail("Pre-stake process failed");
-
-    // Handle different error types
-    if (error instanceof AxiosError) {
-      console.error("\nError details:");
-      if (error.response) {
-        console.error("Status:", error.response.status);
-        console.error("Response:", JSON.stringify(error.response.data, null, 2));
-      } else if (error.request) {
-        console.error("No response received from server");
-      } else {
-        console.error("Error:", error.message);
-      }
-    } else if (error instanceof Response) {
-      console.error("\nAPI Error:");
-      console.error("Status:", error.status);
-      console.error("Status Text:", error.statusText);
-
-      error
-        .json()
-        .then((errorBody) => {
-          console.error("Response:", JSON.stringify(errorBody, null, 2));
-          process.exit(1);
-        })
-        .catch(() => {
-          error
-            .text()
-            .then((errorText) => {
-              console.error("Response:", errorText);
-              process.exit(1);
-            })
-            .catch(() => {
-              console.error("Could not read response body");
-              process.exit(1);
-            });
-        });
-      return;
-    } else if (error instanceof Error) {
-      console.error("\nError:", error.message);
-      if (error.stack) {
-        console.error("\nStack trace:", error.stack);
-      }
-    } else {
-      console.error("\nUnknown error:", String(error));
-    }
-
-    process.exit(1);
+    await handleApiError(error, "during pre-stake process");
   }
 };
 

@@ -5,6 +5,7 @@ import { hideBin } from "yargs/helpers";
 import { signMessage } from "./helpers/sign-message";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork } from "./helpers/config";
+import { handleApiError } from "./helpers/handle-api-error";
 
 interface Arguments {
   message: string;
@@ -53,9 +54,8 @@ const { message } = argv;
       signature: signatureBase64,
       verified: true,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     spinner.fail("Message signing process failed");
-    console.error("\nError details:", error);
-    process.exit(1);
+    await handleApiError(error, "signing message");
   }
 })();

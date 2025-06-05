@@ -1,4 +1,9 @@
 import { networks } from "bitcoinjs-lib";
+// Load environment variables
+import * as dotenv from "dotenv";
+
+// Load .env file from the current working directory
+dotenv.config();
 
 /**
  * Bitcoin network configuration
@@ -22,3 +27,9 @@ export const rpcEndpoints: Record<string, string> = {
  * API base URL for Bitcoin staking API
  */
 export const apiBaseUrl = process.env.API_BASE_URL || "http://localhost:3000";
+
+export const apiKey =
+  process.env.API_KEY ??
+  (() => {
+    throw new Error("API_KEY environment variable is required");
+  })();

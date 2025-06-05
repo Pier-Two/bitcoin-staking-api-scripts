@@ -4,15 +4,12 @@ import { bitcoinNetwork } from "./helpers/config";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import ora from "ora";
-import { AxiosError } from "axios";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
-import { Api } from "./generated/api";
-import { apiBaseUrl } from "./helpers/config";
+import { createApiClient } from "./helpers/create-api-client";
+import { handleApiError } from "./helpers/handle-api-error";
 
 // Initialize the API client
-const api = new Api({
-  baseUrl: apiBaseUrl,
-});
+const api = createApiClient();
 interface Arguments {
   txid: string;
   type: "early_unbonded" | "timelock_expired" | "slashing";
@@ -175,21 +172,7 @@ async function withdrawWithSigning() {
     return submitResponse;
   } catch (error: unknown) {
     spinner.fail("Error during withdrawal process");
-
-    if (error instanceof AxiosError) {
-      // The request was made and the server responded with a status code
-      // that falls out of the range of 2xx
-      console.error(`Status: ${error.response?.status}`);
-      console.error(`Data: ${JSON.stringify(error.response?.data, null, 2)}`);
-    } else if (error instanceof Error && "request" in error) {
-      // The request was made but no response was received
-      console.error("No response received from server");
-    } else {
-      // Something happened in setting up the request that triggered an Error
-      console.error(`Error message: ${error instanceof Error ? error.message : String(error)}`);
-    }
-
-    process.exit(1);
+    await handleApiError(error, "during withdrawal process");
   }
 }
 

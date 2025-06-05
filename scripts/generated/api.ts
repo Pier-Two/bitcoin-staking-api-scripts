@@ -607,7 +607,7 @@ export interface GetDelegationPayloadsDto {
    */
   babylonAddress: string;
   /**
-   * Signed staking transaction hex (required for pre-stake flow)
+   * Signed staking transaction hex (required for post-stake flow only)
    * @example "0200000001..."
    */
   signedStakingTxHex?: string;
@@ -968,22 +968,17 @@ export interface StakingDetailDto {
   delegationActive?: boolean;
   /**
    * Delegation status from Babylon
-   * @example "VERIFIED"
+   * @example "ACTIVE"
    */
   delegationStatus?: string;
   /**
-   * Whether the delegation is available (active and verified)
+   * Whether the delegation is available (active and status is ACTIVE)
    * @example true
    */
   isAvailable?: boolean;
 }
 
-export interface GetStakingDetailsByAddressResponseDto {
-  /**
-   * Bitcoin address
-   * @example "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"
-   */
-  btcAddress: string;
+export interface GetStakingDetailsResponseDto {
   /** List of staking details for the address */
   stakingDetails: StakingDetailDto[];
   /**
@@ -1248,6 +1243,7 @@ type CancelToken = Symbol | string | number;
 
 export enum ContentType {
   Json = "application/json",
+  JsonApi = "application/vnd.api+json",
   FormData = "multipart/form-data",
   UrlEncoded = "application/x-www-form-urlencoded",
   Text = "text/plain",
@@ -1311,6 +1307,10 @@ export class HttpClient<SecurityDataType = unknown> {
 
   private contentFormatters: Record<ContentType, (input: any) => any> = {
     [ContentType.Json]: (input: any) =>
+      input !== null && (typeof input === "object" || typeof input === "string")
+        ? JSON.stringify(input)
+        : input,
+    [ContentType.JsonApi]: (input: any) =>
       input !== null && (typeof input === "object" || typeof input === "string")
         ? JSON.stringify(input)
         : input,
@@ -2297,10 +2297,11 @@ export class Api<
   };
   bitcoin = {
     /**
-     * @description Get UTXOs for a given address
+     * @description Get UTXOs for a given bitcoin address
      *
      * @tags Bitcoin
      * @name GetAddressUtxos
+     * @summary Get UTXOs for a given bitcoin address
      * @request GET:/bitcoin/utxos/{address}
      */
     getAddressUtxos: (address: string, params: RequestParams = {}) =>
@@ -2317,10 +2318,11 @@ export class Api<
       }),
 
     /**
-     * @description Build a bitcoin staking transaction
+     * @description Build a bitcoin staking transaction for use with the post-stake flow
      *
      * @tags Bitcoin
      * @name BuildStakingTransaction
+     * @summary Build a post-stake bitcoin staking transaction
      * @request POST:/bitcoin/build-staking-transaction
      */
     buildStakingTransaction: (
@@ -2342,10 +2344,11 @@ export class Api<
       }),
 
     /**
-     * @description Submit a signed staking transaction for broadcasting to the Bitcoin network
+     * @description Submit a signed staking transaction for broadcasting to the Bitcoin network using the post-stake flow
      *
      * @tags Bitcoin
      * @name SubmitStakingTransaction
+     * @summary Broadcast a signed bitcoin staking transaction for use with the post-stake flow
      * @request POST:/bitcoin/submit-staking-transaction
      */
     submitStakingTransaction: (
@@ -2367,10 +2370,11 @@ export class Api<
       }),
 
     /**
-     * @description Get delegation payloads
+     * @description Get delegation payloads for a given staking transaction ID
      *
      * @tags Bitcoin
      * @name GetDelegationPayloads
+     * @summary Get delegation payloads
      * @request POST:/bitcoin/get-delegation-payloads
      */
     getDelegationPayloads: (
@@ -2392,10 +2396,11 @@ export class Api<
       }),
 
     /**
-     * @description Build a registration transaction for an existing stake
+     * @description Build a babylon registration transaction for an existing stake as part of the post-stake flow
      *
      * @tags Bitcoin
      * @name BuildRegistrationTransaction
+     * @summary Build a post-stake babylon registration transaction
      * @request POST:/bitcoin/build-registration-transaction
      */
     buildRegistrationTransaction: (
@@ -2421,6 +2426,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name GetStakingStatus
+     * @summary Get the status of a staking transaction
      * @request GET:/bitcoin/staking-status/{stakingTxId}
      */
     getStakingStatus: (stakingTxId: string, params: RequestParams = {}) =>
@@ -2437,10 +2443,11 @@ export class Api<
       }),
 
     /**
-     * @description Build an unbonding transaction PSBT that needs to be signed by the staker
+     * @description Build an unbonding transaction PSBT
      *
      * @tags Bitcoin
      * @name BuildUnbondingTransaction
+     * @summary Build an unbonding transaction PSBT that needs to be signed by the staker
      * @request POST:/bitcoin/build-unbonding-transaction
      */
     buildUnbondingTransaction: (
@@ -2462,10 +2469,11 @@ export class Api<
       }),
 
     /**
-     * @description Submit a staker-signed unbonding transaction PSBT for processing with covenant signatures and broadcasting
+     * @description Submit a staker-signed unbonding transaction PSBT
      *
      * @tags Bitcoin
      * @name SubmitUnbondingTransaction
+     * @summary Submit a staker-signed unbonding transaction PSBT for processing with covenant signatures and broadcasting
      * @request POST:/bitcoin/submit-unbonding-transaction
      */
     submitUnbondingTransaction: (
@@ -2491,6 +2499,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name BuildWithdrawalTransaction
+     * @summary Build a withdrawal transaction PSBT
      * @request POST:/bitcoin/build-withdrawal-transaction
      */
     buildWithdrawalTransaction: (
@@ -2516,6 +2525,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name SubmitWithdrawalTransaction
+     * @summary Submit a signed withdrawal transaction for broadcasting to the Bitcoin network
      * @request POST:/bitcoin/submit-withdrawal-transaction
      */
     submitWithdrawalTransaction: (
@@ -2541,6 +2551,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name GetStakingParams
+     * @summary Get current babylon staking protocol parameters
      * @request GET:/bitcoin/staking-params
      */
     getStakingParams: (params: RequestParams = {}) =>
@@ -2557,15 +2568,17 @@ export class Api<
       }),
 
     /**
-     * @description Get all staking details for a Bitcoin address
+     * @description Get all staking details for your account
      *
      * @tags Bitcoin
-     * @name GetStakingDetailsByAddress
-     * @request GET:/bitcoin/staking-details/{address}
+     * @name GetStakingDetails
+     * @summary Get all staking details for your account
+     * @request GET:/bitcoin/staking-details
      */
-    getStakingDetailsByAddress: (
-      address: string,
+    getStakingDetails: (
       query?: {
+        /** Bitcoin address */
+        address?: string;
         pageNumber?: number;
         pageSize?: number;
       },
@@ -2573,11 +2586,11 @@ export class Api<
     ) =>
       this.request<
         UtilRequiredKeys<PaginatedApiResponseBase, "data"> & {
-          data: GetStakingDetailsByAddressResponseDto;
+          data: GetStakingDetailsResponseDto;
         },
         any
       >({
-        path: `/bitcoin/staking-details/${address}`,
+        path: `/bitcoin/staking-details`,
         method: "GET",
         query: query,
         format: "json",
@@ -2589,6 +2602,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name BuildPreStakeStakingTransaction
+     * @summary Build an unsigned pre-stake staking transaction PSBT
      * @request POST:/bitcoin/build-pre-stake-staking-transaction
      */
     buildPreStakeStakingTransaction: (
@@ -2610,10 +2624,11 @@ export class Api<
       }),
 
     /**
-     * @description Get delegation payloads for pre-stake after signing the staking transaction
+     * @description Get delegation payloads for pre-stake using the unsigned staking transaction
      *
      * @tags Bitcoin
      * @name GetDelegationPayloadsPreStake
+     * @summary Get delegation payloads for pre-stake
      * @request POST:/bitcoin/get-delegation-payloads-pre-stake
      */
     getDelegationPayloadsPreStake: (
@@ -2639,6 +2654,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name BuildBabylonPreStakeTransaction
+     * @summary Build a Babylon pre-stake transaction with signed delegation payloads
      * @request POST:/bitcoin/build-babylon-pre-stake-transaction
      */
     buildBabylonPreStakeTransaction: (
@@ -2664,6 +2680,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name SubmitPreStakeRegistration
+     * @summary Submit a signed pre-stake registration to Babylon for covenant verification
      * @request POST:/bitcoin/submit-pre-stake-registration
      */
     submitPreStakeRegistration: (
@@ -2689,6 +2706,7 @@ export class Api<
      *
      * @tags Bitcoin
      * @name FinalizePreStake
+     * @summary Broadcast and finalize a verified pre-stake Bitcoin staking transaction
      * @request POST:/bitcoin/finalize-pre-stake
      */
     finalizePreStake: (data: FinalizePreStakeDto, params: RequestParams = {}) =>

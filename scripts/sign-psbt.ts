@@ -5,6 +5,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork } from "./helpers/config";
+import { handleApiError } from "./helpers/handle-api-error";
 
 interface Arguments {
   psbt: string;
@@ -53,8 +54,7 @@ const broadcastTx = async (txHex: string) => {
     return txid;
   } catch (error: unknown) {
     spinner.fail("Failed to broadcast transaction");
-    console.error("\nError details:", error instanceof Error ? error.message : String(error));
-    process.exit(1);
+    await handleApiError(error, "broadcasting transaction");
   }
 };
 
@@ -102,7 +102,6 @@ const broadcastTx = async (txHex: string) => {
     }
   } catch (error: unknown) {
     spinner.fail("PSBT signing process failed");
-    console.error("\nError details:", error instanceof Error ? error.message : String(error));
-    process.exit(1);
+    await handleApiError(error, "signing PSBT");
   }
 })();

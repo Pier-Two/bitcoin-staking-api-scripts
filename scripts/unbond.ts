@@ -4,15 +4,12 @@ import { bitcoinNetwork } from "./helpers/config";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import ora from "ora";
-import { AxiosError } from "axios";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
-import { Api } from "./generated/api";
-import { apiBaseUrl } from "./helpers/config";
+import { createApiClient } from "./helpers/create-api-client";
+import { handleApiError } from "./helpers/handle-api-error";
 
 // Initialize the API client
-const api = new Api({
-  baseUrl: apiBaseUrl,
-});
+const api = createApiClient();
 interface Arguments {
   txid: string;
   verbose?: boolean;
@@ -130,43 +127,7 @@ async function unbondWithSigning() {
     return submitResponse;
   } catch (error: unknown) {
     spinner.fail("Error during unbonding process");
-
-    // Enhanced error logging
-    console.error("\n=== Error Details ===");
-
-    if (error instanceof AxiosError) {
-      // The request was made and the server responded with a status code
-      // that falls out of the range of 2xx
-      console.error(`HTTP Status: ${error.response?.status}`);
-      console.error(`Error Code: ${error.code || "Unknown"}`);
-      console.error(`Request URL: ${error.config?.url}`);
-      console.error(`Request Method: ${error.config?.method?.toUpperCase()}`);
-
-      if (error.response?.data) {
-        console.error(`Server Response:`, JSON.stringify(error.response.data, null, 2));
-      } else {
-        console.error(`Error Message: ${error.message}`);
-      }
-
-      if (error.request && !error.response) {
-        console.error("No response received from server (network error)");
-      }
-    } else if (error instanceof Error) {
-      console.error(`Error Type: ${error.constructor.name}`);
-      console.error(`Error Message: ${error.message}`);
-      if (error.stack) {
-        console.error(`Stack Trace: ${error.stack}`);
-      }
-    } else if (error && typeof error === "object") {
-      // Handle cases where a non-Error object is thrown
-      console.error(`Error Object:`, JSON.stringify(error, null, 2));
-    } else {
-      console.error(`Unknown Error: ${String(error)}`);
-    }
-
-    console.error("==================\n");
-
-    process.exit(1);
+    await handleApiError(error, "during unbonding process");
   }
 }
 

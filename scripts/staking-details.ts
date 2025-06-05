@@ -1,16 +1,15 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { AxiosError } from "axios";
 import { payments } from "bitcoinjs-lib";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
-import { Api, StakingDetailDto } from "./generated/api";
-import { apiBaseUrl, bitcoinNetwork } from "./helpers/config";
+import { StakingDetailDto } from "./generated/api";
+import { bitcoinNetwork } from "./helpers/config";
 import { getKeyPair } from "./helpers/get-key-pair";
+import { createApiClient } from "./helpers/create-api-client";
+import { handleApiError } from "./helpers/handle-api-error";
 
 // Initialize the API client
-const api = new Api({
-  baseUrl: apiBaseUrl,
-});
+const api = createApiClient();
 
 interface Args {
   address?: string;
@@ -109,13 +108,13 @@ async function main() {
     let totalActiveStaked = 0;
     let stakingDetailsCount = 0;
     let activeStakesCount = 0;
-    let btcAddress = address;
     let currentPage = 1;
     let hasMorePages = true;
 
     // If not fetching all pages, just get the first page
     if (!argv.allPages) {
-      const response = await api.bitcoin.getStakingDetailsByAddress(address, {
+      const response = await api.bitcoin.getStakingDetails({
+        address,
         pageSize: argv.pageSize,
         pageNumber: 1,
       });
@@ -124,7 +123,6 @@ async function main() {
       totalActiveStaked = response.data.data.totalActiveStaked;
       stakingDetailsCount = response.data.data.stakingDetailsCount;
       activeStakesCount = response.data.data.activeStakesCount;
-      btcAddress = response.data.data.btcAddress;
 
       if (response.data.pagination.totalCount > argv.pageSize!) {
         console.log(
@@ -135,7 +133,8 @@ async function main() {
     } else {
       // Fetch all pages
       while (hasMorePages) {
-        const response = await api.bitcoin.getStakingDetailsByAddress(address, {
+        const response = await api.bitcoin.getStakingDetails({
+          address,
           pageSize: argv.pageSize,
           pageNumber: currentPage,
         });
@@ -146,7 +145,6 @@ async function main() {
           totalActiveStaked = response.data.data.totalActiveStaked;
           stakingDetailsCount = response.data.data.stakingDetailsCount;
           activeStakesCount = response.data.data.activeStakesCount;
-          btcAddress = response.data.data.btcAddress;
         }
 
         allStakingDetails.push(...response.data.data.stakingDetails);
@@ -167,7 +165,7 @@ async function main() {
 
     // Create the combined data structure
     const filteredData = {
-      btcAddress,
+      address,
       totalStaked,
       totalActiveStaked,
       stakingDetailsCount,
@@ -218,7 +216,7 @@ async function main() {
 
       console.log("\n📊 Staking Summary");
       console.log("================");
-      console.log(`Address: ${data.btcAddress}`);
+      console.log(`Address: ${data.address}`);
       console.log(`Total Staked: ${data.totalStaked} sats`);
       console.log(`Active Staked: ${data.totalActiveStaked} sats`);
       console.log(`Total Stakes: ${data.stakingDetailsCount}`);
@@ -235,7 +233,9 @@ async function main() {
           console.log(`    Status: ${stake.status}`);
           console.log(`    Description: ${stake.statusDescription}`);
           console.log(`    Registered: ${stake.isRegistered ? "✅" : "❌"}`);
-          console.log(`    Created: ${stake.createdAt ? new Date(stake.createdAt).toLocaleString() : "N/A"}`);
+          console.log(
+            `    Created: ${stake.createdAt ? new Date(stake.createdAt).toLocaleString() : "N/A"}`,
+          );
 
           // Show delegation status if available
           if (stake.delegationActive !== undefined || stake.delegationStatus !== undefined) {
@@ -264,7 +264,7 @@ async function main() {
 
       console.log("\n📊 Staking Summary");
       console.log("================");
-      console.log(`Address: ${data.btcAddress}`);
+      console.log(`Address: ${data.address}`);
       console.log(`Total Staked: ${data.totalStaked.toLocaleString()} sats`);
       console.log(`Active Staked: ${data.totalActiveStaked.toLocaleString()} sats`);
       console.log(`Total Stakes: ${data.stakingDetailsCount}`);
@@ -307,14 +307,7 @@ async function main() {
       }
     }
   } catch (error: unknown) {
-    console.error(
-      "Error fetching staking details:",
-      error instanceof Error ? error.message : String(error),
-    );
-    if (error instanceof AxiosError) {
-      console.error("Response data:", error.response?.data);
-    }
-    process.exit(1);
+    await handleApiError(error, "fetching staking details");
   }
 }
 

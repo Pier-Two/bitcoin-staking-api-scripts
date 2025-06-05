@@ -7,6 +7,7 @@ import ora from "ora";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { babylonChainId, rpcEndpoints } from "./helpers/config";
+import { handleApiError } from "./helpers/handle-api-error";
 
 interface Arguments {
   message: string;
@@ -113,7 +114,6 @@ const mnemonic = cosmosMnemonic;
     });
   } catch (error: unknown) {
     spinner.fail("Transaction signing process failed");
-    console.error("\nError details:", error instanceof Error ? error.message : String(error));
-    process.exit(1);
+    await handleApiError(error, "signing Cosmos transaction");
   }
 })();

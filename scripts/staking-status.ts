@@ -1,14 +1,11 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { AxiosError } from "axios";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
-import { Api } from "./generated/api";
-import { apiBaseUrl } from "./helpers/config";
+import { createApiClient } from "./helpers/create-api-client";
+import { handleApiError } from "./helpers/handle-api-error";
 
 // Initialize the API client
-const api = new Api({
-  baseUrl: apiBaseUrl,
-});
+const api = createApiClient();
 
 interface Args {
   txid: string;
@@ -64,14 +61,7 @@ async function main() {
       );
     }
   } catch (error: unknown) {
-    console.error(
-      "Error checking staking status:",
-      error instanceof Error ? error.message : String(error),
-    );
-    if (error instanceof AxiosError) {
-      console.error("Response data:", error.response?.data);
-    }
-    process.exit(1);
+    await handleApiError(error, "checking staking status");
   }
 }
 
