@@ -59,34 +59,34 @@ const { compressed, testnet, count } = argv;
  */
 const generatePrivateKey = (network: bitcoin.Network, compressed: boolean) => {
   const ECPair = ECPairFactory(ecc);
-  
+
   // Generate 32 bytes of random data for the private key
   const privateKeyBytes = randomBytes(32);
-  
+
   // Create key pair from the random bytes
   const keyPair = ECPair.fromPrivateKey(Buffer.from(privateKeyBytes), {
     network,
     compressed,
   });
-  
+
   // Get the WIF format
   const wif = keyPair.toWIF();
-  
+
   // Get the hex format
   const hex = privateKeyBytes.toString("hex");
-  
+
   // Generate the corresponding address
   const { address } = bitcoin.payments.p2pkh({
     pubkey: Buffer.from(keyPair.publicKey),
     network,
   });
-  
+
   // Generate the corresponding segwit address
   const { address: segwitAddress } = bitcoin.payments.p2wpkh({
     pubkey: Buffer.from(keyPair.publicKey),
     network,
   });
-  
+
   return {
     wif,
     hex,
@@ -99,54 +99,55 @@ const generatePrivateKey = (network: bitcoin.Network, compressed: boolean) => {
 
 (async () => {
   const spinner = ora("Generating Bitcoin private key(s)").start();
-  
+
   try {
     // Determine network
     const network = testnet ? bitcoin.networks.testnet : bitcoinNetwork;
-    
+
     const keyCount = count ?? 1;
     spinner.text = `Generating ${keyCount} private key${keyCount > 1 ? "s" : ""}`;
-    
+
     const keys = [];
     for (let i = 0; i < keyCount; i++) {
       const keyData = generatePrivateKey(network, compressed ?? true);
       keys.push(keyData);
     }
-    
-    spinner.succeed(`Successfully generated ${keyCount} Bitcoin private key${keyCount > 1 ? "s" : ""}`);
-    
+
+    spinner.succeed(
+      `Successfully generated ${keyCount} Bitcoin private key${keyCount > 1 ? "s" : ""}`,
+    );
+
     // Display results
     console.log("\n" + "=".repeat(80));
     console.log("🔑 GENERATED BITCOIN PRIVATE KEY(S)");
     console.log("=".repeat(80));
-    
+
     keys.forEach((key, index) => {
       if (keyCount > 1) {
         console.log(`\n📋 Key #${index + 1}:`);
         console.log("-".repeat(40));
       }
-      
+
       console.log(`Network:           ${key.network}`);
       console.log(`Compressed:        ${key.compressed}`);
       console.log(`Private Key (WIF): ${key.wif}`);
       console.log(`Private Key (Hex): ${key.hex}`);
       console.log(`P2PKH Address:     ${key.address}`);
       console.log(`P2WPKH Address:    ${key.segwitAddress}`);
-      
+
       if (index < keys.length - 1) {
         console.log();
       }
     });
-    
+
     console.log("\n" + "=".repeat(80));
     console.log("⚠️  SECURITY WARNING:");
     console.log("• Keep your private key(s) secure and never share them");
     console.log("• Anyone with access to the private key can control the funds");
     console.log("• Consider using a hardware wallet for large amounts");
     console.log("=".repeat(80));
-    
   } catch (error: unknown) {
     spinner.fail("Private key generation failed");
     await handleApiError(error, "generating private key");
   }
-})(); 
+})();

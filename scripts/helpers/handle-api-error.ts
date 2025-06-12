@@ -23,7 +23,7 @@ export async function handleApiError(error: unknown, context: string): Promise<n
     }
   } else if (error instanceof Error) {
     console.error("Error:", error.message);
-    
+
     // If it's a network error, provide more context
     if (error.message.includes("fetch")) {
       console.error("This appears to be a network error. Please check:");
@@ -31,7 +31,7 @@ export async function handleApiError(error: unknown, context: string): Promise<n
       console.error("- Is the API_BASE_URL environment variable correct?");
       console.error("- Is your network connection working?");
     }
-    
+
     // Only show stack trace in verbose mode or for unexpected errors
     if (process.env.VERBOSE === "true" && error.stack) {
       console.error("\nStack trace:", error.stack);

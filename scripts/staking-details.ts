@@ -1,10 +1,7 @@
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { payments } from "bitcoinjs-lib";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 import { StakingDetailDto } from "./generated/api";
-import { bitcoinNetwork } from "./helpers/config";
-import { getKeyPair } from "./helpers/get-key-pair";
 import { createApiClient } from "./helpers/create-api-client";
 import { handleApiError } from "./helpers/handle-api-error";
 
@@ -92,9 +89,9 @@ async function main() {
 
   try {
     // Get address from private key if not provided
-    let address = argv.address;
+    const address = argv.address;
     if (!address) {
-      console.log('Fetching all stakes for Pier Two account');
+      console.log("Fetching all stakes for Pier Two account");
     }
 
     // Fetch staking details with pagination
