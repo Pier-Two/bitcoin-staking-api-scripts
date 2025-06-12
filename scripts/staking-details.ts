@@ -94,12 +94,7 @@ async function main() {
     // Get address from private key if not provided
     let address = argv.address;
     if (!address) {
-      const keyPair = getKeyPair(bitcoinNetwork);
-      address = payments.p2wpkh({
-        pubkey: Buffer.from(keyPair.publicKey),
-        network: bitcoinNetwork,
-      }).address!;
-      console.log(`Using address from private key: ${address}`);
+      console.log('Fetching all stakes for Pier Two account');
     }
 
     // Fetch staking details with pagination
@@ -114,7 +109,7 @@ async function main() {
     // If not fetching all pages, just get the first page
     if (!argv.allPages) {
       const response = await api.bitcoin.getStakingDetails({
-        address,
+        ...(address ? { address } : {}),
         pageSize: argv.pageSize,
         pageNumber: 1,
       });
@@ -228,6 +223,8 @@ async function main() {
 
         data.stakingDetails.forEach((stake) => {
           console.log(`\nTransaction: ${stake.stakingTxId}`);
+          console.log(`    Staking Address: ${stake.stakingAddress || "N/A"}`);
+          console.log(`    Babylon Address: ${stake.babylonAddress || "N/A"}`);
           console.log(`    Amount: ${stake.amountSatoshi} sats`);
           console.log(`    Timelock: ${stake.timeLock} blocks`);
           console.log(`    Status: ${stake.status}`);
