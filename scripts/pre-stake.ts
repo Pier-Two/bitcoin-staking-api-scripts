@@ -1,4 +1,5 @@
 import { payments } from "bitcoinjs-lib";
+import { GetStakingStatusResponseDto, StakingParamsDto } from "@pier_two/staking-ts";
 import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import yargs from "yargs";
@@ -10,7 +11,6 @@ import { btcstakingtx } from "@babylonlabs-io/babylon-proto-ts";
 import { signPsbt } from "./helpers/sign-psbt";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
-import { GetStakingStatusResponseDto, StakingParamsDto } from "./generated/api";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 import { signMessage } from "./helpers/sign-message";
 import { createApiClient } from "./helpers/create-api-client";
@@ -132,7 +132,7 @@ To resume later, run:
     while (true) {
       const response = await api.bitcoin.getStakingStatus(txid);
       const status = response.data;
-      const preStakeStatus = status.data.preStakeStatus;
+      const preStakeStatus = status.preStakeStatus;
 
       spinner.text = `Waiting for verification - Status: ${preStakeStatus || "pending"}`;
 
@@ -140,7 +140,7 @@ To resume later, run:
         spinner.succeed(`Pre-stake registration verified! Covenant signatures received.`);
         // Remove the handler once done
         process.removeListener("SIGINT", sigintHandler);
-        return status.data;
+        return status;
       } else if (preStakeStatus === "rejected") {
         spinner.fail(`Pre-stake registration was rejected`);
         process.removeListener("SIGINT", sigintHandler);
@@ -171,7 +171,7 @@ const preStake = async () => {
     try {
       spinner.text = "Fetching staking parameters";
       const response = await api.bitcoin.getStakingParams();
-      stakingParams = response.data.data.params;
+      stakingParams = response.data.params;
 
       // Validate amount
       if (params.amountSatoshi < stakingParams.minStakingValueSat) {
@@ -238,7 +238,7 @@ const preStake = async () => {
       if (argv.resumeStage === "finalization") {
         // Get current status to check if verified
         const statusResponse = await api.bitcoin.getStakingStatus(txid);
-        const currentStatus = statusResponse.data.data;
+        const currentStatus = statusResponse.data;
 
         if (currentStatus.preStakeStatus !== "verified") {
           throw new Error("Pre-stake must be verified before finalization");
@@ -292,18 +292,18 @@ const preStake = async () => {
         babylonAddress: babylonAddress,
       });
 
-      txid = response.data.data.stakingTxId;
-      unsignedStakingPsbt = response.data.data.unsignedStakingPsbt;
-      storedUnsignedPsbt = response.data.data.unsignedStakingPsbt; // Store for later use
+      txid = response.data.stakingTxId;
+      unsignedStakingPsbt = response.data.unsignedStakingPsbt;
+      storedUnsignedPsbt = response.data.unsignedStakingPsbt; // Store for later use
 
       spinner.succeed(`Pre-stake staking transaction created with txid: ${txid}`);
       console.log(`  - Unsigned staking PSBT stored for later signing`);
 
       // Check if this pre-stake already has a Babylon transaction
       const statusCheck = await api.bitcoin.getStakingStatus(txid);
-      if (statusCheck.data.data.babylonRegistrationTxHash) {
+      if (statusCheck.data.babylonRegistrationTxHash) {
         spinner.info(
-          `Pre-stake already submitted to Babylon with tx: ${statusCheck.data.data.babylonRegistrationTxHash}`,
+          `Pre-stake already submitted to Babylon with tx: ${statusCheck.data.babylonRegistrationTxHash}`,
         );
         // Skip to verification stage - no need to submit again
       } else {
@@ -319,20 +319,20 @@ const preStake = async () => {
         // Sign the delegation payloads
         spinner.start("Signing delegation payloads");
         const signedSlashingPsbt = await signPsbt(
-          delegationResponse.data.data.slashingPsbtHex,
+          delegationResponse.data.slashingPsbtHex,
           keyPair,
           bitcoinNetwork,
         );
 
         const signedUnbondingSlashingPsbt = await signPsbt(
-          delegationResponse.data.data.unbondingSlashingPsbtHex,
+          delegationResponse.data.unbondingSlashingPsbtHex,
           keyPair,
           bitcoinNetwork,
         );
 
         // Use BIP322 for proof of possession instead of ECDSA
         const signedBabylonAddress = await signMessage(
-          delegationResponse.data.data.babylonAddress,
+          delegationResponse.data.babylonAddress,
           keyPair,
           bitcoinNetwork,
         );
@@ -348,10 +348,10 @@ const preStake = async () => {
           babylonAddress: signedBabylonAddress,
         });
 
-        babylonTxBase64 = babylonTxResponse.data.data.babylonRegistrationTransaction;
+        babylonTxBase64 = babylonTxResponse.data.babylonRegistrationTransaction;
 
         spinner.succeed("Babylon transaction built");
-        console.log(`  - Gas estimate: ${babylonTxResponse.data.data.gasEstimate}`);
+        console.log(`  - Gas estimate: ${babylonTxResponse.data.gasEstimate}`);
 
         // Decode and sign the Babylon transaction
         spinner.start("Signing Babylon registration transaction");
@@ -414,7 +414,7 @@ const preStake = async () => {
         });
 
         spinner.succeed(
-          `Pre-stake registration submitted! Babylon tx: ${submitResponse.data.data.txId}`,
+          `Pre-stake registration submitted! Babylon tx: ${submitResponse.data.txId}`,
         );
       }
     }
@@ -458,11 +458,11 @@ const preStake = async () => {
 
     spinner.succeed("Pre-stake finalized successfully!");
     console.log("\nBitcoin transaction details:", {
-      txId: finalizeResponse.data.data.txId,
+      txId: finalizeResponse.data.txId,
     });
 
     console.log("\nPre-stake registration completed! Your stake is now active on Bitcoin.");
-    console.log(`Track your Bitcoin transaction: ${finalizeResponse.data.data.txId}`);
+    console.log(`Track your Bitcoin transaction: ${finalizeResponse.data.txId}`);
   } catch (error: unknown) {
     spinner.fail("Pre-stake process failed");
     await handleApiError(error, "during pre-stake process");

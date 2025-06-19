@@ -42,8 +42,8 @@ async function main() {
       console.log(JSON.stringify(response, null, 2));
     } else {
       // Simplified output
-      const { status, statusExplanation } = response.data.data;
-      const { confirmed, depth, broadcasted } = response.data.data.stakingTransaction;
+      const { status, statusExplanation } = response.data;
+      const { confirmed, depth, broadcasted } = response.data.stakingTransaction;
 
       console.log(
         JSON.stringify(

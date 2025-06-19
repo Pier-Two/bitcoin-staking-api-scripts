@@ -1,10 +1,11 @@
 import ora from "ora";
-import { Api } from "../generated/api";
-import { apiBaseUrl } from "./config";
+import { PierTwoStakingApi } from "@pier_two/staking-ts";
+import { apiBaseUrl, apiKey } from "./config";
 
 // Initialize the API client
-const api = new Api({
+const api = new PierTwoStakingApi({
   baseUrl: apiBaseUrl,
+  apiKey,
 });
 
 /**

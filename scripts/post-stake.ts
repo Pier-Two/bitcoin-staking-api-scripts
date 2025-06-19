@@ -11,7 +11,7 @@ import { signPsbt } from "./helpers/sign-psbt";
 import { signMessage } from "./helpers/sign-message";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
-import { GetStakingStatusResponseDto, StakingParamsDto } from "./generated/api";
+import { GetStakingStatusResponseDto, StakingParamsDto } from "@pier_two/staking-ts";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 import { createApiClient } from "./helpers/create-api-client";
 import { handleApiError } from "./helpers/handle-api-error";
@@ -119,15 +119,15 @@ To resume later, run:
     while (true) {
       const response = await api.bitcoin.getStakingStatus(txid);
       const status = response.data;
-      const depth = status.data.stakingTransaction.depth;
+      const depth = status.stakingTransaction.depth;
 
-      spinner.text = `Waiting for confirmations (${depth}/${requiredConfirmations}) - Status: ${status.data.status}`;
+      spinner.text = `Waiting for confirmations (${depth}/${requiredConfirmations}) - Status: ${status.status}`;
 
       if (depth >= requiredConfirmations) {
         spinner.succeed(`Transaction confirmed with ${depth} confirmations`);
         // Remove the handler once done
         process.removeListener("SIGINT", sigintHandler);
-        return status.data;
+        return status;
       }
 
       await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
@@ -155,7 +155,7 @@ const delegate = async () => {
     try {
       spinner.text = "Fetching staking parameters";
       const response = await api.bitcoin.getStakingParams();
-      stakingParams = response.data.data.params;
+      stakingParams = response.data.params;
       requiredConfirmations = stakingParams.confirmationDepth;
 
       // Validate amount
@@ -231,25 +231,21 @@ const delegate = async () => {
       });
 
       spinner.text = "Signing transaction";
-      const signedPsbt = await signPsbt(
-        response.data.data.unsignedStakingTx,
-        keyPair,
-        bitcoinNetwork,
-      );
+      const signedPsbt = await signPsbt(response.data.unsignedStakingTx, keyPair, bitcoinNetwork);
 
       spinner.text = "Submitting signed transaction to API for broadcasting";
       const submitResponse = await api.bitcoin.submitStakingTransaction({
-        stakingTxId: response.data.data.stakingTxId,
+        stakingTxId: response.data.stakingTxId,
         signedStakingTx: signedPsbt.extractTransaction().toHex(),
       });
 
-      txid = submitResponse.data.data.txId;
+      txid = submitResponse.data.txId;
       spinner.succeed(`Transaction submitted and broadcasted with txid: ${txid}`);
 
       // Verify the transaction ID matches the expected one
-      if (response.data.data.stakingTxId !== txid) {
+      if (response.data.stakingTxId !== txid) {
         spinner.warn(
-          `Warning: Calculated txid differs from API response: ${response.data.data.stakingTxId}`,
+          `Warning: Calculated txid differs from API response: ${response.data.stakingTxId}`,
         );
       }
     }
@@ -285,19 +281,19 @@ const delegate = async () => {
 
     spinner.text = "Signing delegation payloads";
     const signedSlashingPsbt = await signPsbt(
-      delegationPayloads.data.data.slashingPsbtHex,
+      delegationPayloads.data.slashingPsbtHex,
       keyPair,
       bitcoinNetwork,
     );
 
     const signedUnbondingSlashingPsbt = await signPsbt(
-      delegationPayloads.data.data.unbondingSlashingPsbtHex,
+      delegationPayloads.data.unbondingSlashingPsbtHex,
       keyPair,
       bitcoinNetwork,
     );
 
     const signedBabylonAddress = await signMessage(
-      delegationPayloads.data.data.babylonAddress,
+      delegationPayloads.data.babylonAddress,
       keyPair,
       bitcoinNetwork,
     );
@@ -322,11 +318,11 @@ const delegate = async () => {
       registry: createBbnRegistry(),
     });
 
-    const messageBuffer = Buffer.from(registrationTransaction.data.data.transaction, "base64");
+    const messageBuffer = Buffer.from(registrationTransaction.data.transaction, "base64");
 
     const decodedMessage = btcstakingtx.MsgCreateBTCDelegation.decode(messageBuffer);
 
-    const gasWanted = Math.ceil(registrationTransaction.data.data.gasEstimate * 1.5);
+    const gasWanted = Math.ceil(registrationTransaction.data.gasEstimate * 1.5);
     const fee: StdFee = {
       amount: [{ denom: "ubbn", amount: (gasWanted * 0.002).toFixed(0) }],
       gas: gasWanted.toString(),
