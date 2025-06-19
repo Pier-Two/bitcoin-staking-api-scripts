@@ -1,93 +1,255 @@
-# bitcoin-staking-api-scripts
+# Bitcoin Staking Scripts
 
+This directory contains TypeScript scripts for interacting with Bitcoin staking services.
 
+## Setup
 
-## Getting started
+```bash
+# Install dependencies
+pnpm install
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin http://gitlab.piertwo.local/pier-two/application-development/bitcoin-staking-api-scripts.git
-git branch -M main
-git push -uf origin main
+# Set up environment variables
+cp .env.example .env
+# Edit .env with your private keys
 ```
 
-## Integrate with your tools
+## Available Scripts
 
-- [ ] [Set up project integrations](http://gitlab.piertwo.local/pier-two/application-development/bitcoin-staking-api-scripts/-/settings/integrations)
+- `pnpm post-stake` - Run the delegation script (post-staking flow)
+- `pnpm pre-stake` - Run the pre-stake registration script
+- `pnpm sign-cosmos-tx` - Sign a Cosmos transaction
+- `pnpm sign-message` - Sign a Bitcoin message
+- `pnpm sign-psbt` - Sign a Bitcoin PSBT
+- `pnpm staking-status` - Check the status of a staking transaction
+- `pnpm unbond` - Run the unbonding script
+- `pnpm withdraw` - Run the withdrawal script
+- `pnpm lint:deps` - Check for unused dependencies
+- `pnpm check:missing` - Check for missing dependencies
 
-## Collaborate with your team
+## Command-Line Arguments
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+All scripts now accept command-line arguments instead of hardcoded values:
 
-## Test and Deploy
+### Delegate (Post-Staking Flow)
 
-Use the built-in continuous integration in GitLab.
+```bash
+# Show help
+pnpm post-stake --help
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# Delegate with custom amount and timelock
+pnpm post-stake --amount 100000 --timeLock 5000
 
-***
+# Skip waiting for confirmations
+pnpm post-stake --skipConfirmationWait
 
-# Editing this README
+# Use short flags
+pnpm post-stake -a 100000 -t 5000
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+# Resume a previously interrupted process (from confirmation wait)
+pnpm post-stake --txid abc123def456 --resumeFrom confirmations
 
-## Suggestions for a good README
+# Resume a previously interrupted process (from delegation stage, after confirmations)
+pnpm post-stake --txid abc123def456 --resumeFrom delegation
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Note: The confirmation waiting process can take hours on Bitcoin networks. You can safely cancel the process at any time with Ctrl+C and resume later using the provided command.
 
-## Name
-Choose a self-explaining name for your project.
+### Pre-Stake (Pre-Staking Flow)
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```bash
+# Show help
+pnpm pre-stake --help
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+# Pre-stake with custom amount and timelock
+pnpm pre-stake --amount 100000 --timeLock 5000
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+# Skip waiting for verification
+pnpm pre-stake --skipVerificationWait
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+# Use short flags
+pnpm pre-stake -a 100000 -t 5000
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# Resume a previously interrupted process (from verification wait)
+pnpm pre-stake --txid abc123def456 --resumeStage verification
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+# Resume a previously interrupted process (from finalization stage)
+pnpm pre-stake --txid abc123def456 --resumeStage finalization
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The pre-stake flow allows you to register your stake on Babylon before broadcasting the Bitcoin transaction. This provides additional security by ensuring your stake is valid before committing Bitcoin funds.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+**New Flow (Updated):**
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1. Build unsigned staking transaction PSBT
+2. Sign the staking transaction locally
+3. Get delegation payloads based on the signed transaction
+4. Sign delegation payloads
+5. Build and submit Babylon registration transaction
+6. Wait for verification from Babylon covenants
+7. Finalize by broadcasting the Bitcoin transaction
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+This updated flow ensures consistency between the staking transaction and delegation payloads by signing the staking transaction first, preventing issues that could arise if the wallet modifies the transaction during signing.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Sign Message
 
-## License
-For open source projects, say how it is licensed.
+```bash
+# Show help
+pnpm sign-message --help
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+# Sign a specific message
+pnpm sign-message --message "Hello, world!"
+
+# Use short flag
+pnpm sign-message -m "Hello, world!"
+```
+
+### Sign PSBT
+
+```bash
+# Show help
+pnpm sign-psbt --help
+
+# Sign a PSBT and broadcast it
+pnpm sign-psbt --psbt "70736274ff01..." --broadcast
+
+# Use short flags
+pnpm sign-psbt -p "70736274ff01..." -b
+```
+
+### Sign Cosmos Transaction
+
+```bash
+# Show help
+pnpm sign-cosmos-tx --help
+
+# Sign a Cosmos transaction with custom gas settings
+pnpm sign-cosmos-tx --message "Base64EncodedMessage" --gasEstimate 200000 --gasPriceMultiplier 2.0
+
+# Use short flags
+pnpm sign-cosmos-tx -m "Base64EncodedMessage" -g 200000 -p 2.0
+```
+
+### Unbond
+
+```bash
+# Show help
+pnpm unbond --help
+
+# Unbond a specific staking transaction
+pnpm unbond --txid abc123def456
+
+# Show verbose output
+pnpm unbond --txid abc123def456 --verbose
+
+# Use short flags
+pnpm unbond -t abc123def456 -v
+```
+
+### Withdraw
+
+```bash
+# Show help
+pnpm withdraw --help
+
+# Withdraw from early unbonded stake (default)
+pnpm withdraw --txid abc123def456
+
+# Withdraw from timelock expired stake
+pnpm withdraw --txid abc123def456 --type timelock_expired
+
+# Show verbose output
+pnpm withdraw --txid abc123def456 --verbose
+
+# Use short flags
+pnpm withdraw -t abc123def456 -y early_unbonded -v
+```
+
+### Staking Status
+
+```bash
+# Show help
+pnpm staking-status --help
+
+# Check status of a staking transaction
+pnpm staking-status --txid abc123def456
+
+# Show detailed JSON output
+pnpm staking-status --txid abc123def456 --verbose
+
+# Use short flags
+pnpm staking-status -t abc123def456 -v
+```
+
+### Staking Details
+
+```bash
+# Show help
+pnpm staking-details --help
+
+# Get staking details for the address from private key (default)
+pnpm staking-details
+
+# Get staking details for a specific Bitcoin address
+pnpm staking-details --address bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq
+
+# Show detailed information with all stakes (using default address)
+pnpm staking-details --verbose
+
+# Output raw JSON response
+pnpm staking-details --json
+
+# Filter by status
+pnpm staking-details --status registration-transaction-confirmed
+pnpm staking-details -s staking-transaction-k-deep
+
+# Show only registered stakes
+pnpm staking-details --registered
+pnpm staking-details -r
+
+# Show only unregistered stakes
+pnpm staking-details --unregistered
+pnpm staking-details -u
+
+# Combine filters (unregistered stakes with specific status)
+pnpm staking-details --unregistered --status staking-transaction-k-deep
+
+# Use short flags with specific address and filters
+pnpm staking-details -a bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq -r -v
+```
+
+## Development
+
+This project uses:
+
+- **SWC** for fast TypeScript compilation and execution
+- **Knip** for dependency management
+- **Yargs** for command-line argument parsing
+
+### API Health Check
+
+All scripts now automatically check if the API server is running before execution. The check:
+
+1. Makes a request to the `/health` endpoint
+2. Verifies the response is "HEALTHY"
+3. Exits with an error if the API server is unavailable
+
+This ensures that scripts fail fast if the API is not available, avoiding confusing errors later in execution.
+
+### Dependencies
+
+Some dependencies are marked as ignored in the knip.json file:
+
+- `@swc-node/register` - Used for running TypeScript files directly
+- `@swc/core` - Core SWC engine
+- `typescript` - Used for type checking
+
+These dependencies are used by the build system but not directly imported in the TypeScript code.
+
+### Environment Variables
+
+Required environment variables in `.env`:
+
+- `BTC_PRIVATE_KEY_WIF` - Bitcoin private key in WIF format
+- `COSMOS_MNEMONIC` - Cosmos wallet mnemonic
+- `API_BASE_URL` - API base URL (defaults to http://localhost:3000)
+- `API_KEY` - Pier Two API Key
