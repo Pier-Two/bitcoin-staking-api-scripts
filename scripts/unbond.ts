@@ -68,7 +68,7 @@ async function unbondWithSigning() {
     }
 
     // Extract data from the response
-    const { unbondingPsbt } = buildResponse.data.data;
+    const { unbondingPsbt } = buildResponse.data;
 
     if (!unbondingPsbt) {
       throw new Error("No unbondingPsbt received from API");

@@ -75,7 +75,7 @@ async function withdrawWithSigning() {
     }
 
     // Validate withdrawal eligibility based on type
-    const status = statusResponse.data.data;
+    const status = statusResponse.data;
     switch (WITHDRAWAL_TYPE) {
       case "early_unbonded":
         if (!status.unbondingTransaction?.confirmed) {
@@ -105,7 +105,7 @@ async function withdrawWithSigning() {
     }
 
     // Extract data from the response
-    const { withdrawalPsbt, feeRate } = buildResponse.data.data;
+    const { withdrawalPsbt, feeRate } = buildResponse.data;
 
     if (!withdrawalPsbt) {
       throw new Error("No withdrawalPsbt received from API");
@@ -164,9 +164,9 @@ async function withdrawWithSigning() {
     console.log("\n✅ Withdrawal Details:");
     console.log(`- Staking TX ID: ${STAKING_TX_ID}`);
     console.log(`- Withdrawal Type: ${WITHDRAWAL_TYPE}`);
-    console.log(`- Withdrawal TX ID: ${submitResponse.data.data.txId}`);
+    console.log(`- Withdrawal TX ID: ${submitResponse.data.txId}`);
     console.log(
-      `- Message: ${submitResponse.data.message || "Withdrawal transaction submitted successfully"}`,
+      `- Message: ${submitResponse.message || "Withdrawal transaction submitted successfully"}`,
     );
 
     return submitResponse;

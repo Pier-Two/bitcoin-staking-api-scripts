@@ -252,3 +252,4 @@ Required environment variables in `.env`:
 - `BTC_PRIVATE_KEY_WIF` - Bitcoin private key in WIF format
 - `COSMOS_MNEMONIC` - Cosmos wallet mnemonic
 - `API_BASE_URL` - API base URL (defaults to http://localhost:3000)
+- `API_KEY` - Pier Two API Key

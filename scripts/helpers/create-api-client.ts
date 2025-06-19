@@ -1,16 +1,9 @@
-import { Api } from "../generated/api";
+import { PierTwoStakingApi } from "@pier_two/staking-ts";
 import { apiBaseUrl, apiKey } from "./config";
 
 export function createApiClient() {
-  return new Api({
+  return new PierTwoStakingApi({
     baseUrl: apiBaseUrl,
-    customFetch: (url, options) =>
-      fetch(url, {
-        ...options,
-        headers: {
-          ...options?.headers,
-          "api-key": apiKey,
-        },
-      }),
+    apiKey,
   });
 }

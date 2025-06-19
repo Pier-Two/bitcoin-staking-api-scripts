@@ -16,7 +16,6 @@
     "withdraw": "node -r @swc-node/register withdraw.ts",
     "generate-private-key": "node -r @swc-node/register generate-private-key.ts",
     "mnemonic-to-private-key": "node -r @swc-node/register mnemonic-to-private-key.ts",
-    "generate-api": "npx swagger-typescript-api generate --path http://localhost:3000/docs-json --output ./generated --name api.ts",
     "lint:deps": "knip",
     "check:missing": "knip --include unlisted",
     "lint": "eslint . --ext .ts",
@@ -32,6 +31,7 @@
     "@cosmjs/proto-signing": "^0.33.1",
     "@cosmjs/stargate": "^0.33.1",
     "@mempool/mempool.js": "^3.0.0",
+    "@pier_two/staking-ts": "^1.1.27",
     "@types/bip32": "^2.0.4",
     "@types/bip39": "^3.0.4",
     "bip32": "5.0.0-rc.0",
@@ -46,6 +46,7 @@
     "yargs": "^17.7.2"
   },
   "devDependencies": {
+    "@biomejs/wasm-nodejs": "2.0.0-beta.6",
     "@eslint/js": "^9.27.0",
     "@swc-node/register": "^1.10.10",
     "@swc/core": "^1.11.24",
@@ -57,6 +58,7 @@
     "eslint-plugin-prettier": "^5.4.0",
     "knip": "^5.57.0",
     "prettier": "^3.5.3",
+    "swagger-typescript-api": "^13.2.2",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.32.1"
   }

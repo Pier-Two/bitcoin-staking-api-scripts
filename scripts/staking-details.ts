@@ -1,7 +1,7 @@
 import yargs from "yargs";
+import { StakingDetailDto } from "@pier_two/staking-ts";
 import { hideBin } from "yargs/helpers";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
-import { StakingDetailDto } from "./generated/api";
 import { createApiClient } from "./helpers/create-api-client";
 import { handleApiError } from "./helpers/handle-api-error";
 
@@ -110,15 +110,15 @@ async function main() {
         pageSize: argv.pageSize,
         pageNumber: 1,
       });
-      allStakingDetails = response.data.data.stakingDetails;
-      totalStaked = response.data.data.totalStaked;
-      totalActiveStaked = response.data.data.totalActiveStaked;
-      stakingDetailsCount = response.data.data.stakingDetailsCount;
-      activeStakesCount = response.data.data.activeStakesCount;
+      allStakingDetails = response.data.stakingDetails;
+      totalStaked = response.data.totalStaked;
+      totalActiveStaked = response.data.totalActiveStaked;
+      stakingDetailsCount = response.data.stakingDetailsCount;
+      activeStakesCount = response.data.activeStakesCount;
 
-      if (response.data.pagination.totalCount > argv.pageSize!) {
+      if (response.pagination.totalCount > argv.pageSize!) {
         console.log(
-          `\n📄 Showing page 1 of ${Math.ceil(response.data.pagination.totalCount / argv.pageSize!)} (${response.data.pagination.totalCount} total stakes)`,
+          `\n📄 Showing page 1 of ${Math.ceil(response.pagination.totalCount / argv.pageSize!)} (${response.pagination.totalCount} total stakes)`,
         );
         console.log("   Use --allPages=true to fetch all results");
       }
@@ -133,15 +133,15 @@ async function main() {
 
         if (currentPage === 1) {
           // Store aggregate data from first response
-          totalStaked = response.data.data.totalStaked;
-          totalActiveStaked = response.data.data.totalActiveStaked;
-          stakingDetailsCount = response.data.data.stakingDetailsCount;
-          activeStakesCount = response.data.data.activeStakesCount;
+          totalStaked = response.data.totalStaked;
+          totalActiveStaked = response.data.totalActiveStaked;
+          stakingDetailsCount = response.data.stakingDetailsCount;
+          activeStakesCount = response.data.activeStakesCount;
         }
 
-        allStakingDetails.push(...response.data.data.stakingDetails);
+        allStakingDetails.push(...response.data.stakingDetails);
 
-        const totalPages = Math.ceil(response.data.pagination.totalCount / argv.pageSize!);
+        const totalPages = Math.ceil(response.pagination.totalCount / argv.pageSize!);
 
         if (totalPages > 1 && currentPage === 1) {
           console.log(`\n📄 Fetching ${totalPages} pages of results...`);
