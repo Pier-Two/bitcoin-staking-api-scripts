@@ -66,7 +66,7 @@ async function withdrawWithSigning() {
 
     // First, check the staking status
     spinner.text = "Checking staking status...";
-    const statusResponse = await api.bitcoin.getStakingStatus(STAKING_TX_ID);
+    const statusResponse = await api.bitcoin.getBabylonStakingStatus(STAKING_TX_ID);
 
     if (verbose) {
       spinner.info("Current staking status:");
@@ -93,7 +93,7 @@ async function withdrawWithSigning() {
 
     // Step 1: Build the withdrawal PSBT from the API
     spinner.text = "Building withdrawal transaction...";
-    const buildResponse = await api.bitcoin.buildWithdrawalTransaction({
+    const buildResponse = await api.bitcoin.buildBabylonWithdrawalTransaction({
       stakingTxId: STAKING_TX_ID,
       withdrawalType: WITHDRAWAL_TYPE,
     });
@@ -148,7 +148,7 @@ async function withdrawWithSigning() {
       );
     }
 
-    const submitResponse = await api.bitcoin.submitWithdrawalTransaction({
+    const submitResponse = await api.bitcoin.submitBabylonWithdrawalTransaction({
       stakingTxId: STAKING_TX_ID,
       signedWithdrawalTx: signedTransactionHex,
       withdrawalType: WITHDRAWAL_TYPE,

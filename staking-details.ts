@@ -1,5 +1,5 @@
 import yargs from "yargs";
-import { StakingDetailDto } from "@pier_two/staking-ts";
+import { BabylonStakingDetailDto } from "@pier_two/staking-ts";
 import { hideBin } from "yargs/helpers";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 import { createApiClient } from "./helpers/create-api-client";
@@ -95,7 +95,7 @@ async function main() {
     }
 
     // Fetch staking details with pagination
-    let allStakingDetails: StakingDetailDto[] = [];
+    let allStakingDetails: BabylonStakingDetailDto[] = [];
     let totalStaked = 0;
     let totalActiveStaked = 0;
     let stakingDetailsCount = 0;
@@ -105,7 +105,7 @@ async function main() {
 
     // If not fetching all pages, just get the first page
     if (!argv.allPages) {
-      const response = await api.bitcoin.getStakingDetails({
+      const response = await api.bitcoin.getBabylonStakingDetails({
         ...(address ? { address } : {}),
         pageSize: argv.pageSize,
         pageNumber: 1,
@@ -125,7 +125,7 @@ async function main() {
     } else {
       // Fetch all pages
       while (hasMorePages) {
-        const response = await api.bitcoin.getStakingDetails({
+        const response = await api.bitcoin.getBabylonStakingDetails({
           address,
           pageSize: argv.pageSize,
           pageNumber: currentPage,

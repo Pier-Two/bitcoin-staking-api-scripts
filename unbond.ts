@@ -57,7 +57,7 @@ async function unbondWithSigning() {
 
     // Step 1: Get the unbonding PSBT from the API
     spinner.text = "Building unbonding transaction...";
-    const buildResponse = await api.bitcoin.buildUnbondingTransaction({
+    const buildResponse = await api.bitcoin.buildBabylonUnbondingTransaction({
       stakingTxId: STAKING_TX_ID,
     });
 
@@ -108,7 +108,7 @@ async function unbondWithSigning() {
       );
     }
 
-    const submitResponse = await api.bitcoin.submitUnbondingTransaction({
+    const submitResponse = await api.bitcoin.submitBabylonUnbondingTransaction({
       stakingTxId: STAKING_TX_ID,
       signedUnbondingTx: signedTransactionHex,
     });

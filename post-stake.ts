@@ -11,7 +11,7 @@ import { signPsbt } from "./helpers/sign-psbt";
 import { signMessage } from "./helpers/sign-message";
 import { getKeyPair } from "./helpers/get-key-pair";
 import { bitcoinNetwork, babylonChainId, rpcEndpoints } from "./helpers/config";
-import { GetStakingStatusResponseDto, StakingParamsDto } from "@pier_two/staking-ts";
+import { GetBabylonStakingStatusResponseDto, BabylonStakingParamsDto } from "@pier_two/staking-ts";
 import { ensureApiHealthy } from "./helpers/ensure-api-healthy";
 import { createApiClient } from "./helpers/create-api-client";
 import { handleApiError } from "./helpers/handle-api-error";
@@ -94,7 +94,7 @@ const waitForConfirmations = async (
   txid: string,
   requiredConfirmations: number,
   pollIntervalMs: number,
-): Promise<GetStakingStatusResponseDto> => {
+): Promise<GetBabylonStakingStatusResponseDto> => {
   const spinner = ora(`Waiting for ${requiredConfirmations} confirmations...`).start();
 
   // Add message about cancellation and resuming
@@ -117,7 +117,7 @@ To resume later, run:
 
   try {
     while (true) {
-      const response = await api.bitcoin.getStakingStatus(txid);
+      const response = await api.bitcoin.getBabylonStakingStatus(txid);
       const status = response.data;
       const depth = status.stakingTransaction.depth;
 
@@ -151,10 +151,10 @@ const delegate = async () => {
 
     // Fetch staking parameters to get actual requirements and validate inputs
     let requiredConfirmations = 10; // Default fallback
-    let stakingParams: StakingParamsDto | undefined;
+    let stakingParams: BabylonStakingParamsDto | undefined;
     try {
       spinner.text = "Fetching staking parameters";
-      const response = await api.bitcoin.getStakingParams();
+      const response = await api.bitcoin.getBabylonStakingParams();
       stakingParams = response.data.params;
       requiredConfirmations = stakingParams.confirmationDepth;
 
@@ -210,7 +210,7 @@ const delegate = async () => {
 
     // Variables that will be used in different stages
     let txid: string;
-    let finalStatus: GetStakingStatusResponseDto | undefined;
+    let finalStatus: GetBabylonStakingStatusResponseDto | undefined;
 
     // If we're resuming from an existing txid
     if (argv.txid) {
@@ -221,7 +221,7 @@ const delegate = async () => {
       spinner.info(`Parameters: ${JSON.stringify(params)}`);
 
       spinner.start("Building staking transaction");
-      const response = await api.bitcoin.buildStakingTransaction({
+      const response = await api.bitcoin.buildBabylonStakingTransaction({
         ...params,
         publicKey: Buffer.from(keyPair.publicKey).toString("hex"),
         stakingAddress: payments.p2wpkh({
@@ -234,7 +234,7 @@ const delegate = async () => {
       const signedPsbt = await signPsbt(response.data.unsignedStakingTx, keyPair, bitcoinNetwork);
 
       spinner.text = "Submitting signed transaction to API for broadcasting";
-      const submitResponse = await api.bitcoin.submitStakingTransaction({
+      const submitResponse = await api.bitcoin.submitBabylonStakingTransaction({
         stakingTxId: response.data.stakingTxId,
         signedStakingTx: signedPsbt.extractTransaction().toHex(),
       });
@@ -274,7 +274,7 @@ const delegate = async () => {
     const [firstAccount] = await wallet.getAccounts();
     spinner.text = "Getting delegation payloads";
 
-    const delegationPayloads = await api.bitcoin.getDelegationPayloads({
+    const delegationPayloads = await api.bitcoin.getBabylonDelegationPayloads({
       stakingTxId: txid,
       babylonAddress: firstAccount.address,
     });
@@ -299,7 +299,7 @@ const delegate = async () => {
     );
 
     spinner.text = "Building registration transaction";
-    const registrationTransaction = await api.bitcoin.buildRegistrationTransaction({
+    const registrationTransaction = await api.bitcoin.buildBabylonRegistrationTransaction({
       stakingTxId: txid,
       signedPayloads: {
         slashingPsbtHex: signedSlashingPsbt.toHex(),

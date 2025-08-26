@@ -1,5 +1,5 @@
 import { payments } from "bitcoinjs-lib";
-import { GetStakingStatusResponseDto, StakingParamsDto } from "@pier_two/staking-ts";
+import { GetBabylonStakingStatusResponseDto, BabylonStakingParamsDto } from "@pier_two/staking-ts";
 import { cosmosMnemonic } from "./helpers/private-keys";
 import ora from "ora";
 import yargs from "yargs";
@@ -107,7 +107,7 @@ const params = {
 const waitForVerification = async (
   txid: string,
   pollIntervalMs: number,
-): Promise<GetStakingStatusResponseDto> => {
+): Promise<GetBabylonStakingStatusResponseDto> => {
   const spinner = ora(`Waiting for pre-stake verification...`).start();
 
   // Add message about cancellation and resuming
@@ -130,7 +130,7 @@ To resume later, run:
 
   try {
     while (true) {
-      const response = await api.bitcoin.getStakingStatus(txid);
+      const response = await api.bitcoin.getBabylonStakingStatus(txid);
       const status = response.data;
       const preStakeStatus = status.preStakeStatus;
 
@@ -167,10 +167,10 @@ const preStake = async () => {
     const keyPair = getKeyPair(bitcoinNetwork);
 
     // Fetch staking parameters to get actual requirements and validate inputs
-    let stakingParams: StakingParamsDto | undefined;
+    let stakingParams: BabylonStakingParamsDto | undefined;
     try {
       spinner.text = "Fetching staking parameters";
-      const response = await api.bitcoin.getStakingParams();
+      const response = await api.bitcoin.getBabylonStakingParams();
       stakingParams = response.data.params;
 
       // Validate amount
@@ -224,7 +224,7 @@ const preStake = async () => {
 
     // Variables that will be used in different stages
     let txid: string;
-    let finalStatus: GetStakingStatusResponseDto | undefined;
+    let finalStatus: GetBabylonStakingStatusResponseDto | undefined;
     let babylonTxBase64: string | undefined;
     let unsignedStakingPsbt: string | undefined;
     let storedUnsignedPsbt: string | undefined; // Store the PSBT from initial creation
@@ -237,7 +237,7 @@ const preStake = async () => {
       // If resuming at finalization, skip to that stage
       if (argv.resumeStage === "finalization") {
         // Get current status to check if verified
-        const statusResponse = await api.bitcoin.getStakingStatus(txid);
+        const statusResponse = await api.bitcoin.getBabylonStakingStatus(txid);
         const currentStatus = statusResponse.data;
 
         if (currentStatus.preStakeStatus !== "verified") {
@@ -282,7 +282,7 @@ const preStake = async () => {
       spinner.succeed(`Using Babylon address: ${babylonAddress}`);
 
       spinner.start("Building pre-stake staking transaction");
-      const response = await api.bitcoin.buildPreStakeStakingTransaction({
+      const response = await api.bitcoin.buildBabylonPreStakeStakingTransaction({
         ...params,
         publicKey: Buffer.from(keyPair.publicKey).toString("hex"),
         stakingAddress: payments.p2wpkh({
@@ -300,7 +300,7 @@ const preStake = async () => {
       console.log(`  - Unsigned staking PSBT stored for later signing`);
 
       // Check if this pre-stake already has a Babylon transaction
-      const statusCheck = await api.bitcoin.getStakingStatus(txid);
+      const statusCheck = await api.bitcoin.getBabylonStakingStatus(txid);
       if (statusCheck.data.babylonRegistrationTxHash) {
         spinner.info(
           `Pre-stake already submitted to Babylon with tx: ${statusCheck.data.babylonRegistrationTxHash}`,
@@ -309,7 +309,7 @@ const preStake = async () => {
       } else {
         // Get delegation payloads with the unsigned transaction
         spinner.start("Getting delegation payloads based on unsigned transaction");
-        const delegationResponse = await api.bitcoin.getDelegationPayloadsPreStake({
+        const delegationResponse = await api.bitcoin.getBabylonDelegationPayloadsPreStake({
           stakingTxId: txid,
           babylonAddress: babylonAddress,
         });
@@ -408,7 +408,7 @@ const preStake = async () => {
 
         // Submit the transaction hash to the API
         spinner.start("Submitting pre-stake registration details to API");
-        const submitResponse = await api.bitcoin.submitPreStakeRegistration({
+        const submitResponse = await api.bitcoin.submitBabylonPreStakeRegistration({
           stakingTxId: txid,
           babylonTxHash: babylonTxHash,
         });
@@ -451,7 +451,7 @@ const preStake = async () => {
     spinner.succeed("Bitcoin transaction signed");
 
     spinner.start("Finalizing pre-stake by broadcasting Bitcoin transaction");
-    const finalizeResponse = await api.bitcoin.finalizePreStake({
+    const finalizeResponse = await api.bitcoin.finalizeBabylonPreStake({
       stakingTxId: txid,
       signedStakingTx: finalSignedStakingTx,
     });

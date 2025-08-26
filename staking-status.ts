@@ -35,7 +35,7 @@ async function main() {
 
   try {
     // Get staking status
-    const response = await api.bitcoin.getStakingStatus(argv.txid);
+    const response = await api.bitcoin.getBabylonStakingStatus(argv.txid);
 
     // Format output
     if (argv.verbose) {
